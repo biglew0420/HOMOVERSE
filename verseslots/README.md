@@ -17,7 +17,7 @@ npm test
 npm run dev
 ```
 
-Open the URL Vite prints (usually `http://localhost:5173`). Optional Liveblocks presence: copy `.env.example` to `.env.local` and set `VITE_LIVEBLOCKS_PUBLIC_KEY`. Without that key the app stays in solo mode. Do not commit `.env` or `.env.local`.
+Open the URL Vite prints (usually `http://localhost:5173`). Optional Liveblocks presence: copy `.env.example` to `.env.local` and set `VITE_LIVEBLOCKS_PUBLIC_KEY` and `VITE_ENABLE_MULTIPLAYER=true`. Live player presence is parked: without both, the app stays in solo mode. Do not commit `.env` or `.env.local`.
 
 ## How to play
 

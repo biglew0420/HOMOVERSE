@@ -37,6 +37,7 @@ const randomMe = (): Presence => ({
   status: 'active',
 });
 type Win = SafeWin & { t: number };
+type Activity = null | 'slot' | 'booth' | 'bingo';
 
 function buildingName(id: string) {
   return BUILDINGS.find((b) => b.id === id)?.name ?? id;
@@ -153,9 +154,8 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
   const [layoutKey, setLayoutKey] = useState<LayoutKey>(boot.layoutKey);
   const [avatar, setAvatar] = useState<AvatarStyle>(boot.avatar);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [slotOpen, setSlotOpen] = useState(false);
-  const [boothOpen, setBoothOpen] = useState(false);
-  const [bingoOpen, setBingoOpen] = useState(false);
+  // One in-shop activity at a time. Flow: plaza -> shop interior (openId) -> activity -> back to interior -> plaza.
+  const [activity, setActivity] = useState<Activity>(null);
   const [fading, setFading] = useState(false);
   const [displayName, setDisplayName] = useState(boot.displayName);
   const [muted, setMuted] = useState(demoAudio.muted);
@@ -205,11 +205,13 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
   }, [district, me.x, me.z]);
 
   useEffect(() => {
-    setOpenId(null);
-    setSlotOpen(false);
-    setBoothOpen(false);
-    setBingoOpen(false);
+    closeAll();
   }, [district.seed]);
+
+  const closeAll = () => {
+    setOpenId(null);
+    setActivity(null);
+  };
 
   const fadeTo = (work: () => void) => {
     setFading(true);
@@ -252,10 +254,7 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
     setCredits(fresh.credits);
     setAvatar(fresh.avatar);
     setLayoutKey(fresh.layoutKey);
-    setOpenId(null);
-    setSlotOpen(false);
-    setBoothOpen(false);
-    setBingoOpen(false);
+    closeAll();
     setDisplayName(fresh.displayName);
     setMe({ x: SPAWN.x, z: SPAWN.z, status: 'active', name: randomMe().name });
   };
@@ -264,14 +263,11 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
     if (!isLayoutKey(key)) return;
     geo.forget();
     setLayoutKey(key);
-    setOpenId(null);
-    setSlotOpen(false);
-    setBoothOpen(false);
-    setBingoOpen(false);
+    closeAll();
   };
 
   const here = others.filter((o) => o.status !== 'offline').length + 1;
-  const overlayOpen = openStore != null || slotOpen || boothOpen || bingoOpen || fading;
+  const overlayOpen = openStore != null || activity !== null || fading;
 
   const tagColor = !memberUnlocked ? undefined : rank === 'velvet' ? theme.mauve : rank === 'gold' ? theme.goldBright : theme.gold;
 
@@ -312,9 +308,9 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
         movementLocked={overlayOpen}
         nearName={near?.name ?? null}
         nearEnterable={Boolean(near)}
-        slotOpen={slotOpen}
+        slotOpen={activity === 'slot'}
         onEnterShop={() => { if (near) fadeTo(() => setOpenId(near.id)); }}
-        onCloseSlot={() => setSlotOpen(false)}
+        onCloseSlot={() => setActivity(null)}
         epoch={epochTick}
         onSpend={spend}
         onPayout={payout}
@@ -333,7 +329,7 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
           writeQualityId(typeof localStorage === 'undefined' ? null : localStorage, id);
         }}
       />
-      {openStore && !slotOpen && !boothOpen && !bingoOpen && (
+      {openStore && activity === null && (
         <Interior
           shopId={openStore.id}
           shopName={openStore.name}
@@ -347,17 +343,17 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
               lookInput.yaw = Math.atan2(door.x - door.interactX, door.z - door.interactZ);
             }
           })}
-          onPlay={() => setSlotOpen(true)}
-          onBooth={() => { if (memberUnlocked) setBoothOpen(true); }}
-          onPlayBingo={() => setBingoOpen(true)}
+          onPlay={() => setActivity('slot')}
+          onBooth={() => { if (memberUnlocked) setActivity('booth'); }}
+          onPlayBingo={() => setActivity('bingo')}
         />
       )}
-      {boothOpen && <MembersBooth rank={rank} onExit={() => setBoothOpen(false)} />}
-      {bingoOpen && (
+      {activity === 'booth' && <MembersBooth rank={rank} onExit={() => setActivity(null)} />}
+      {activity === 'bingo' && (
         <Bingo
           rank={rank}
           verified={memberUnlocked}
-          onClose={() => setBingoOpen(false)}
+          onClose={() => setActivity(null)}
           onReward={(amount) => {
             if (Number.isInteger(amount) && amount > 0) setCredits((c) => c + amount);
           }}
