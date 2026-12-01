@@ -5,6 +5,7 @@
  * Requires:
  *   - `toktx` from KTX-Software on PATH, or TOKTX=/path/to/toktx
  *   - Python 3 with Pillow (`python3 -c "from PIL import Image"`)
+ * Width and height are padded/resized to a multiple of 4 so ETC1S/Basis stay valid.
  *
  * Usage (from verseslots/):
  *   TOKTX=/path/to/toktx npm run textures:ktx2
@@ -54,7 +55,14 @@ try {
     const webp = join(texDir, name);
     const png = join(work, name.replace(/\.webp$/, '.png'));
     const out = join(texDir, name.replace(/\.webp$/, '.ktx2'));
-    const decode = spawnSync(python, ['-c', 'from PIL import Image; import sys; Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2])', webp, png], { encoding: 'utf8' });
+    const decode = spawnSync(python, ['-c', `from PIL import Image; import sys
+im = Image.open(sys.argv[1]).convert("RGB")
+w, h = im.size
+w4, h4 = (w + 3) // 4 * 4, (h + 3) // 4 * 4
+if (w, h) != (w4, h4):
+    im = im.resize((w4, h4), Image.Resampling.LANCZOS)
+    print(f"resized {sys.argv[1]} {w}x{h} -> {w4}x{h4}", file=sys.stderr)
+im.save(sys.argv[2])`, webp, png], { encoding: 'utf8' });
     if (decode.status !== 0) fail(`Failed to decode ${name}: ${decode.stderr}`);
     const linear = !name.includes('_diff.');
     const args = [
