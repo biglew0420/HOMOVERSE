@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, SoftShadows } from '@react-three/drei';
 import { ACESFilmicToneMapping, AgXToneMapping, PCFSoftShadowMap, Raycaster, Vector3, type Object3D } from 'three';
 import { SceneEffects } from './SceneEffects';
+import { AdaptiveQuality } from './AdaptiveQuality';
 import { hdriUrl } from '../lib/pbr';
 import { type QualitySettings } from '../lib/quality';
 import { Avatar } from './Avatar';
@@ -47,6 +48,10 @@ type Props = {
   rank: HomovRankId;
   displayName: string;
   quality: QualitySettings;
+  autoQuality?: boolean;
+  onQualityDecline?: () => void;
+  onQualityIncline?: () => void;
+  onQualityFallback?: () => void;
 };
 
 function useKeys() {
@@ -295,7 +300,7 @@ function Lighting({ quality }: { quality: QualitySettings }) {
   );
 }
 
-export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav, onArrived, memberBadge, tagColor, rank, displayName, quality }: Props) {
+export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav, onArrived, memberBadge, tagColor, rank, displayName, quality, autoQuality = true, onQualityDecline, onQualityIncline, onQualityFallback }: Props) {
   const sim = useRef<Sim>({ x: me.x, z: me.z });
   useEffect(() => {
     lookInput.yaw = 0;
@@ -318,6 +323,12 @@ export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav,
       gl={{ antialias: quality.antialias, powerPreference: 'high-performance', toneMappingExposure: quality.exposure }}
     >
       <Lighting quality={quality} />
+      <AdaptiveQuality
+        enabled={autoQuality}
+        onDecline={() => onQualityDecline?.()}
+        onIncline={() => onQualityIncline?.()}
+        onFallback={() => onQualityFallback?.()}
+      />
       <DistrictView district={district} hotId={hotId} player={{ x: me.x, z: me.z }} rank={rank} quality={quality} />
       <Mover setMe={setMe} sim={sim} district={district} locked={locked} nav={nav} onArrived={onArrived} />
       <FollowCam sim={sim} />

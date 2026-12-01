@@ -129,3 +129,72 @@ export function browserHints(): QualityHints {
     devicePixelRatio: typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1,
   };
 }
+
+export type AdaptiveState = {
+  preferred: QualityId;
+  effective: QualityId;
+  dprScale: number;
+  autoLowered: boolean;
+  locked: boolean;
+};
+
+export function initialAdaptive(preferred: QualityId): AdaptiveState {
+  return { preferred, effective: preferred, dprScale: 1, autoLowered: false, locked: false };
+}
+
+export function preferQuality(state: AdaptiveState, preferred: QualityId): AdaptiveState {
+  return { preferred, effective: preferred, dprScale: 1, autoLowered: false, locked: false };
+}
+
+export function declineQuality(state: AdaptiveState): AdaptiveState {
+  if (state.locked) return state;
+  if (state.effective === state.preferred && state.dprScale > 0.76) {
+    return { ...state, dprScale: 0.75, autoLowered: true };
+  }
+  if (state.effective === 'high') return { ...state, effective: 'medium', dprScale: 1, autoLowered: true };
+  if (state.effective === 'medium') return { ...state, effective: 'low', dprScale: 1, autoLowered: true };
+  return state;
+}
+
+export function inclineQuality(state: AdaptiveState): AdaptiveState {
+  if (state.locked || !state.autoLowered) return state;
+  const rank: Record<QualityId, number> = { low: 0, medium: 1, high: 2 };
+  if (state.effective === state.preferred && state.dprScale < 1) {
+    return { ...state, dprScale: 1, autoLowered: false };
+  }
+  if (rank[state.effective] >= rank[state.preferred]) return state;
+  if (state.effective === 'low') {
+    return { ...state, effective: 'medium', dprScale: 1, autoLowered: state.preferred !== 'medium' };
+  }
+  if (state.effective === 'medium' && state.preferred === 'high') {
+    return { ...state, effective: 'high', dprScale: 1, autoLowered: false };
+  }
+  return state;
+}
+
+export function lockAdaptive(state: AdaptiveState): AdaptiveState {
+  return { ...state, locked: true };
+}
+
+export function scaledDpr(dpr: [number, number], scale: number): [number, number] {
+  const safe = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  const max = Math.max(dpr[0], dpr[1] * safe);
+  return [dpr[0], max];
+}
+
+export function autoQualityEnabled(search = typeof window === 'undefined' ? '' : window.location.search): boolean {
+  const raw = search.includes('=') || search.startsWith('?') ? search : '';
+  const q = new URLSearchParams(raw.startsWith('?') ? raw : `?${raw}`).get('autoQuality');
+  if (q === '0' || q === 'off' || q === 'false') return false;
+  return true;
+}
+
+export function qualityNotice(state: AdaptiveState): string | null {
+  if (!state.autoLowered) return null;
+  if (state.effective !== state.preferred) {
+    const label = state.effective[0].toUpperCase() + state.effective.slice(1);
+    return `Graphics lowered to ${label} to keep this device smooth.`;
+  }
+  if (state.dprScale < 1) return 'Resolution lowered to keep this device smooth.';
+  return null;
+}

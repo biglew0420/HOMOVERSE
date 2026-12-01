@@ -22,7 +22,7 @@ import {
 import { buildDistrict, districtSignature, nearestEnterable, storeById, SPAWN } from './lib/district';
 import { lookInput } from './lib/lookInput';
 import { demoAudio } from './lib/audio';
-import { QUALITY_STORAGE_KEY, browserHints, loadQualityId, qualitySettings, writeQualityId, type QualityId, type QualitySettings } from './lib/quality';
+import { QUALITY_STORAGE_KEY, autoQualityEnabled, browserHints, declineQuality, inclineQuality, initialAdaptive, loadQualityId, lockAdaptive, preferQuality, qualityNotice, qualitySettings, scaledDpr, writeQualityId, type QualityId, type QualitySettings } from './lib/quality';
 import { theme } from './lib/theme';
 import { useHomov } from './hooks/useHomov';
 import { MULTIPLAYER, RoomProvider, useBroadcastEvent, useEventListener, useMyPresence, useOthers, useStatus, type Presence } from './liveblocks';
@@ -159,11 +159,13 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
   const [fading, setFading] = useState(false);
   const [displayName, setDisplayName] = useState(boot.displayName);
   const [muted, setMuted] = useState(demoAudio.muted);
-  const [qualityId, setQualityId] = useState<QualityId>(() => loadQualityId(
+  const [adaptive, setAdaptive] = useState(() => initialAdaptive(loadQualityId(
     typeof localStorage === 'undefined' ? null : localStorage.getItem(QUALITY_STORAGE_KEY),
     browserHints(),
-  ));
-  const quality: QualitySettings = qualitySettings(qualityId, browserHints());
+  )));
+  const settings = qualitySettings(adaptive.effective, browserHints());
+  const quality: QualitySettings = { ...settings, dpr: scaledDpr(settings.dpr, adaptive.dprScale) };
+  const autoQuality = autoQualityEnabled();
   const [nav, setNav] = useState<NavGoal>(null);
   const epoch = useRef(0);
   const [epochTick, setEpochTick] = useState(0);
@@ -288,6 +290,10 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
         rank={rank}
         displayName={displayName}
         quality={quality}
+        autoQuality={autoQuality}
+        onQualityDecline={() => setAdaptive((s) => declineQuality(s))}
+        onQualityIncline={() => setAdaptive((s) => inclineQuality(s))}
+        onQualityFallback={() => setAdaptive((s) => lockAdaptive(s))}
       />
       {!overlayOpen && <LookPad />}
       {!overlayOpen && <TouchJoystick disabled={false} size={landscape ? 92 : 112} />}
@@ -324,8 +330,10 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
         onJumpTo={(id) => goToStore(id, 'jump')}
         homov={homov}
         quality={quality}
+        preferredQuality={adaptive.preferred}
+        qualityNotice={qualityNotice(adaptive)}
         onQuality={(id) => {
-          setQualityId(id);
+          setAdaptive((s) => preferQuality(s, id));
           writeQualityId(typeof localStorage === 'undefined' ? null : localStorage, id);
         }}
       />
