@@ -23,7 +23,7 @@ function ParkedCar({
 }) {
   const wheel = Math.max(8, segments);
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
+    <group position={position} rotation={[0, rotationY, 0]} userData={{ camCollide: true }}>
       <SmoothBox size={[1.85, 0.38, 0.82]} radius={0.14} segments={fillet} position={[0, 0.4, 0]} castShadow receiveShadow color={color} metalness={0.72} roughness={0.28} />
       <SmoothBox size={[0.92, 0.34, 0.74]} radius={0.12} segments={fillet} position={[-0.06, 0.72, 0]} castShadow color="#100e12" metalness={0.35} roughness={0.18} />
       <mesh position={[0.72, 0.42, 0.42]}>

@@ -74,7 +74,7 @@ function Figure({
     group.current.position.y = position[1] + breathe;
   });
   return (
-    <group ref={group} position={position} rotation={[0, rotationY, 0]}>
+    <group ref={group} position={position} rotation={[0, rotationY, 0]} userData={{ camIgnore: true }}>
       <mesh position={[0, sitting ? 0.7 : 1.12, 0]} castShadow receiveShadow>
         <capsuleGeometry args={[0.16, sitting ? 0.3 : 0.42, 8, 16]} />
         <meshStandardMaterial color={jacket} roughness={0.42} />

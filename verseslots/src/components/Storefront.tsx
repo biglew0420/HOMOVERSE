@@ -99,7 +99,7 @@ export function StorefrontMesh({
   }, [velvetAwning, mats.velvet]);
 
   return (
-    <group position={[store.x, 0, store.z]} rotation={[0, store.rotY, 0]}>
+    <group position={[store.x, 0, store.z]} rotation={[0, store.rotY, 0]} userData={{ camCollide: true }}>
       <SmoothBox size={[store.w, lowerH, store.d]} radius={0.36} segments={fillet} position={[0, lowerH / 2, massZ]} material={body} castShadow receiveShadow />
       <SmoothBox size={[upperW, upperH, upperD]} radius={0.24} segments={fillet} position={[0, lowerH + upperH / 2, upperZ]} material={body} castShadow receiveShadow />
       <SmoothBox size={[store.w + 0.2, 0.28, store.d + 0.14]} radius={0.06} segments={Math.max(1, fillet - 1)} position={[0, 0.14, massZ + 0.02]} material={mats.stone} castShadow receiveShadow />

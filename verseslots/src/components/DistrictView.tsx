@@ -55,7 +55,7 @@ function Fountain({ mats, quality }: { mats: PlazaMaterials; quality: QualitySet
   const segs = quality.circleSegments;
   const monogram = useMemo(() => makeMonogramH(1.2, 1.35, 0.12), []);
   return (
-    <group>
+    <group userData={{ camCollide: true }}>
       <mesh position={[0, 0.16, 0]} material={mats.marble} castShadow receiveShadow>
         <cylinderGeometry args={[FOUNTAIN_RADIUS + 0.35, FOUNTAIN_RADIUS + 0.5, 0.32, segs]} onUpdate={(g) => ensureUv2(g)} />
       </mesh>
@@ -237,7 +237,7 @@ export function DistrictView({
       <Fountain mats={mats} quality={quality} />
       <Lamps spots={district.lamps} quality={quality} player={player} />
       {district.trees.map((tree) => (
-        <group key={`${tree.x}:${tree.z}`} position={[tree.x, 0, tree.z]} scale={tree.scale}>
+        <group key={`${tree.x}:${tree.z}`} position={[tree.x, 0, tree.z]} scale={tree.scale} userData={{ camCollide: true }}>
           <mesh position={[0, 0.75, 0]} material={mats.wood} castShadow>
             <cylinderGeometry args={[0.07, 0.16, 1.5, quality.treeSegments]} onUpdate={(g) => ensureUv2(g)} />
           </mesh>

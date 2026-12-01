@@ -63,7 +63,7 @@ export function Avatar({
   });
 
   return (
-    <group ref={group} position={[x, 0, z]}>
+    <group ref={group} position={[x, 0, z]} userData={{ camIgnore: true }}>
       <group ref={legL} position={[-0.09, 0.82, 0]}>
         <mesh position={[0, -0.34, 0]} castShadow receiveShadow>
           <capsuleGeometry args={[0.072, 0.5, 6, 12]} />
