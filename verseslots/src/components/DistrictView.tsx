@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Color, type Group, type Mesh, type MeshStandardMaterial, type PointLight } from 'three';
 import type { District } from '../lib/district';
 import { BENCH, FOUNTAIN_RADIUS, hashString } from '../lib/district';
-import { disposePlazaMaterials, ensureUv2, loadPlazaMaterials, proceduralPlazaMaterials, type PlazaMaterials } from '../lib/pbr';
+import { disposePlazaMaterials, ensureUv2, initKtx2Loader, loadPlazaMaterials, proceduralPlazaMaterials, type PlazaMaterials } from '../lib/pbr';
 import { theme } from '../lib/theme';
 import { makeMonogramH } from '../lib/smoothGeo';
 import { NpcFigures } from './Npc';
 import { StorefrontMesh } from './Storefront';
 import { StreetDressing } from './StreetDressing';
+import { InstancedLamps, InstancedTrees } from './PlazaInstances';
 import { SmoothBox } from './SmoothBox';
 import type { HomovRankId } from '../lib/homov';
 import type { QualitySettings } from '../lib/quality';
@@ -19,11 +20,13 @@ function hashSeed(seed: string): number {
 }
 
 function usePlazaMaterials(seed: number, anisotropy: number, physical: boolean): PlazaMaterials {
+  const { gl } = useThree();
   const [mats, setMats] = useState(() => proceduralPlazaMaterials(seed, undefined, physical));
   useEffect(() => {
     let cancelled = false;
     const fallback = proceduralPlazaMaterials(seed, undefined, physical);
     setMats(fallback);
+    initKtx2Loader(gl);
     void loadPlazaMaterials(seed, anisotropy, physical).then((next) => {
       if (cancelled) {
         disposePlazaMaterials(next);
@@ -35,7 +38,7 @@ function usePlazaMaterials(seed: number, anisotropy: number, physical: boolean):
     return () => {
       cancelled = true;
     };
-  }, [seed, anisotropy, physical]);
+  }, [gl, seed, anisotropy, physical]);
   return mats;
 }
 
@@ -89,54 +92,6 @@ function Fountain({ mats, quality }: { mats: PlazaMaterials; quality: QualitySet
         H
       </Text>
     </group>
-  );
-}
-
-function Lamps({ spots, quality, player }: { spots: District['lamps']; quality: QualitySettings; player: { x: number; z: number } }) {
-  const bulbs = useRef<Mesh[]>([]);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    bulbs.current.forEach((mesh, i) => {
-      if (!mesh) return;
-      const mat = mesh.material as MeshStandardMaterial;
-      mat.emissiveIntensity = 0.85 + Math.sin(t * 7 + i * 1.7) * 0.12 + Math.sin(t * 13 + i) * 0.05;
-    });
-  });
-  const lit = useMemo(() => {
-    const ranked = [...spots].sort((a, b) => (
-      Math.hypot(player.x - a.x, player.z - a.z) - Math.hypot(player.x - b.x, player.z - b.z)
-    ));
-    return new Set(ranked.slice(0, quality.lampLights).map((lamp) => `${lamp.x}:${lamp.z}`));
-  }, [spots, player.x, player.z, quality.lampLights]);
-  return (
-    <>
-      {spots.map((lamp, i) => (
-        <group key={`${lamp.x}:${lamp.z}`} position={[lamp.x, 0, lamp.z]}>
-          <mesh position={[0, 1.5, 0]} castShadow>
-            <cylinderGeometry args={[0.035, 0.05, 3, quality.treeSegments]} />
-            <meshStandardMaterial color={theme.ink} metalness={0.65} roughness={0.32} />
-          </mesh>
-          <mesh position={[0, 3.12, 0]} rotation={[Math.PI, 0, 0]} castShadow>
-            <coneGeometry args={[0.22, 0.16, 12]} />
-            <meshStandardMaterial color={theme.gold} metalness={0.8} roughness={0.28} />
-          </mesh>
-          <mesh
-            position={[0, 3.0, 0]}
-            ref={(node) => { if (node) bulbs.current[i] = node; }}
-          >
-            <sphereGeometry args={[0.11, 16, 12]} />
-            <meshStandardMaterial color="#f0d78c" emissive={theme.gold} emissiveIntensity={0.9} />
-          </mesh>
-          <mesh position={[0, 3.02, 0]}>
-            <sphereGeometry args={[0.16, 12, 10]} />
-            <meshStandardMaterial color={theme.coolRose} transparent opacity={0.12} emissive={theme.blush} emissiveIntensity={0.3} />
-          </mesh>
-          {lit.has(`${lamp.x}:${lamp.z}`) && (
-            <pointLight position={[0, 2.9, 0]} color="#ffd9a0" intensity={0.65} distance={6.5} />
-          )}
-        </group>
-      ))}
-    </>
   );
 }
 
@@ -234,28 +189,8 @@ export function DistrictView({
         <meshStandardMaterial color={theme.gold} transparent opacity={0.12} />
       </mesh>
       <Fountain mats={mats} quality={quality} />
-      <Lamps spots={district.lamps} quality={quality} player={player} />
-      {district.trees.map((tree) => (
-        <group key={`${tree.x}:${tree.z}`} position={[tree.x, 0, tree.z]} scale={tree.scale} userData={{ camCollide: true }}>
-          <mesh position={[0, 0.75, 0]} material={mats.wood} castShadow>
-            <cylinderGeometry args={[0.07, 0.16, 1.5, quality.treeSegments]} onUpdate={(g) => ensureUv2(g)} />
-          </mesh>
-          <mesh position={[0.18, 1.25, 0.04]} rotation={[0.2, 0, -0.7]} material={mats.wood} castShadow>
-            <cylinderGeometry args={[0.025, 0.04, 0.55, Math.max(6, quality.treeSegments - 4)]} />
-          </mesh>
-          {[
-            [0, 2.05, 0, 0.78, '#1e3b2c'],
-            [0.55, 1.55, 0.2, 0.5, '#2a5340'],
-            [-0.5, 1.62, -0.18, 0.48, '#244636'],
-            [0.1, 2.45, -0.2, 0.4, '#326048'],
-          ].slice(0, quality.id === 'low' ? 2 : 4).map(([x, y, z, r, color]) => (
-            <mesh key={`${x}:${y}`} position={[Number(x), Number(y), Number(z)]} castShadow>
-              <sphereGeometry args={[Number(r), quality.treeSegments, Math.max(8, quality.treeSegments - 2)]} />
-              <meshStandardMaterial color={String(color)} roughness={0.86} />
-            </mesh>
-          ))}
-        </group>
-      ))}
+      <InstancedLamps spots={district.lamps} quality={quality} player={player} />
+      <InstancedTrees trees={district.trees} mats={mats} quality={quality} />
       <group position={[BENCH.x, 0, BENCH.z]} rotation={[0, BENCH.rotY, 0]}>
         <SmoothBox size={[1.55, 0.1, 0.48]} radius={0.04} segments={fillet} position={[0, 0.42, 0.02]} material={mats.wood} castShadow receiveShadow />
         <mesh position={[0, 0.86, -0.18]} rotation={[0, Math.PI, Math.PI / 2]} material={mats.wood} castShadow>
