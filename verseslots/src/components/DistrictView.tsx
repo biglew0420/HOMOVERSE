@@ -18,13 +18,13 @@ function hashSeed(seed: string): number {
   return hashString(seed);
 }
 
-function usePlazaMaterials(seed: number, anisotropy: number): PlazaMaterials {
-  const [mats, setMats] = useState(() => proceduralPlazaMaterials(seed));
+function usePlazaMaterials(seed: number, anisotropy: number, physical: boolean): PlazaMaterials {
+  const [mats, setMats] = useState(() => proceduralPlazaMaterials(seed, undefined, physical));
   useEffect(() => {
     let cancelled = false;
-    const fallback = proceduralPlazaMaterials(seed);
+    const fallback = proceduralPlazaMaterials(seed, undefined, physical);
     setMats(fallback);
-    void loadPlazaMaterials(seed, anisotropy).then((next) => {
+    void loadPlazaMaterials(seed, anisotropy, physical).then((next) => {
       if (cancelled) {
         disposePlazaMaterials(next);
         return;
@@ -35,7 +35,7 @@ function usePlazaMaterials(seed: number, anisotropy: number): PlazaMaterials {
     return () => {
       cancelled = true;
     };
-  }, [seed, anisotropy]);
+  }, [seed, anisotropy, physical]);
   return mats;
 }
 
@@ -73,12 +73,11 @@ function Fountain({ mats, quality }: { mats: PlazaMaterials; quality: QualitySet
         <meshStandardMaterial color={theme.gold} emissive={theme.gold} emissiveIntensity={0.22} metalness={0.88} roughness={0.2} envMapIntensity={1.2} />
       </mesh>
       <group ref={water}>
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} material={mats.water} userData={{ camIgnore: true }}>
           <circleGeometry args={[0.85, segs]} />
-          <meshStandardMaterial color="#7ecfe0" transparent opacity={0.55} roughness={0.08} metalness={0.25} envMapIntensity={1.2} />
         </mesh>
         {[0.5, 0.7, 0.9].map((r, i) => (
-          <mesh key={r} position={[0, 0.06 * i, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh key={r} position={[0, 0.06 * i, 0]} rotation={[Math.PI / 2, 0, 0]} userData={{ camIgnore: true }}>
             <torusGeometry args={[r, 0.045, 8, 28]} />
             <meshStandardMaterial color="#8ad4e0" transparent opacity={0.32} roughness={0.08} metalness={0.2} />
           </mesh>
@@ -219,7 +218,7 @@ export function DistrictView({
   rank: HomovRankId;
   quality: QualitySettings;
 }) {
-  const mats = usePlazaMaterials(hashSeed(district.seed), quality.anisotropy);
+  const mats = usePlazaMaterials(hashSeed(district.seed), quality.anisotropy, quality.physicalMaterials);
   const fillet = quality.id === 'high' ? 3 : quality.id === 'medium' ? 2 : 1;
   return (
     <group>

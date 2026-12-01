@@ -20,6 +20,10 @@ export type QualitySettings = {
   dust: boolean;
   lodNear: number;
   lodFar: number;
+  vignette: boolean;
+  colorGrade: boolean;
+  smaa: boolean;
+  physicalMaterials: boolean;
   toneMapping: 'agx' | 'aces';
   exposure: number;
   antialias: boolean;
@@ -65,7 +69,8 @@ export function qualitySettings(id: QualityId, hints: QualityHints = {}): Qualit
       id, label: 'High', dpr, shadows: true, shadowMap: 2048, softShadows: true,
       ao: true, bloom: true, env: true, anisotropy: 8, lampLights: 4, dust: true,
       lodNear: 10, lodFar: 18, toneMapping: 'agx', exposure: 0.92, antialias: true,
-      treeSegments: 16, circleSegments: 64,
+      treeSegments: 16, circleSegments: 64, vignette: true, colorGrade: true,
+      smaa: !mobile, physicalMaterials: true,
     };
   }
   if (id === 'medium') {
@@ -73,14 +78,16 @@ export function qualitySettings(id: QualityId, hints: QualityHints = {}): Qualit
       id, label: 'Medium', dpr, shadows: true, shadowMap: 1024, softShadows: false,
       ao: false, bloom: true, env: true, anisotropy: 4, lampLights: 2, dust: true,
       lodNear: 7, lodFar: 14, toneMapping: 'aces', exposure: 0.95, antialias: true,
-      treeSegments: 12, circleSegments: 48,
+      treeSegments: 12, circleSegments: 48, vignette: true, colorGrade: true,
+      smaa: false, physicalMaterials: true,
     };
   }
   return {
     id, label: 'Low', dpr, shadows: false, shadowMap: 0, softShadows: false,
     ao: false, bloom: false, env: false, anisotropy: 1, lampLights: 0, dust: false,
     lodNear: 5, lodFar: 10, toneMapping: 'aces', exposure: 1, antialias: false,
-    treeSegments: 8, circleSegments: 32,
+    treeSegments: 8, circleSegments: 32, vignette: false, colorGrade: false,
+    smaa: false, physicalMaterials: false,
   };
 }
 
