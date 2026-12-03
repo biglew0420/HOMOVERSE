@@ -74,7 +74,7 @@ function Figure({
     group.current.position.y = position[1] + breathe;
   });
   return (
-    <group ref={group} position={position} rotation={[0, rotationY, 0]}>
+    <group ref={group} position={position} rotation={[0, rotationY, 0]} userData={{ camIgnore: true }}>
       <mesh position={[0, sitting ? 0.7 : 1.12, 0]} castShadow receiveShadow>
         <capsuleGeometry args={[0.16, sitting ? 0.3 : 0.42, 8, 16]} />
         <meshStandardMaterial color={jacket} roughness={0.42} />
@@ -102,8 +102,8 @@ function Figure({
       )}
       <Head skin="#c9a07a" y={sitting ? 1.18 : 1.58} />
       {apron && (
-        <mesh position={[0, 0.95, 0.14]} castShadow>
-          <boxGeometry args={[0.32, 0.4, 0.04]} />
+        <mesh position={[0, 0.95, 0.16]} scale={[1.05, 1.25, 0.18]} castShadow>
+          <sphereGeometry args={[0.16, 12, 10]} />
           <meshStandardMaterial color={theme.ivory} roughness={0.7} />
         </mesh>
       )}
@@ -147,8 +147,8 @@ export function NpcFigures({
   const wesLine = useCycle('wes', nearW);
   const shownLaurent = nearL && rank !== 'guest' ? RANK_GREETINGS[rank] : laurentLine;
 
-  const laurentRot = golden ? golden.rotY + Math.PI : 0;
-  const julesRot = tailor ? tailor.rotY + Math.PI : 0;
+  const laurentRot = golden ? golden.rotY : 0;
+  const julesRot = tailor ? tailor.rotY : 0;
 
   return (
     <group>

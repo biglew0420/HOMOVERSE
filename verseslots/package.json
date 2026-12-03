@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "textures:ktx2": "node scripts/convert-pbr-ktx2.mjs"
   },
   "dependencies": {
     "@liveblocks/client": "^2.12.0",

@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  autoQualityEnabled,
+  declineQuality,
   detectDefaultQuality,
   dprRange,
+  inclineQuality,
+  initialAdaptive,
   isQualityId,
   loadQualityId,
   lodLevel,
+  preferQuality,
+  qualityNotice,
   qualitySettings,
+  scaledDpr,
 } from './quality';
 
 describe('quality tiers', () => {
@@ -28,14 +35,49 @@ describe('quality tiers', () => {
   it('turns off the heavy passes on Low and keeps High with AO, bloom, shadows, and the HDRI', () => {
     const high = qualitySettings('high', { devicePixelRatio: 2 });
     const low = qualitySettings('low', { devicePixelRatio: 3, userAgent: 'iPhone' });
-    expect(high.ao && high.bloom && high.env && high.shadows && high.softShadows).toBe(true);
+    expect(high.ao && high.bloom && high.env && high.shadows && high.softShadows && high.physicalMaterials && high.vignette && high.colorGrade).toBe(true);
     expect(high.toneMapping).toBe('agx');
-    expect(low.ao || low.bloom || low.env || low.shadows || low.dust).toBe(false);
+    expect(low.ao || low.bloom || low.env || low.shadows || low.dust || low.physicalMaterials || low.vignette || low.colorGrade || low.smaa).toBe(false);
     expect(low.dpr).toEqual([1, 1]);
     expect(lodLevel(3, high)).toBe('near');
     expect(lodLevel(12, high)).toBe('mid');
     expect(lodLevel(22, high)).toBe('far');
     expect(loadQualityId('{"v":1,"id":"low"}')).toBe('low');
     expect(loadQualityId(null, { deviceMemory: 16, hardwareConcurrency: 12, userAgent: 'Desktop' })).toBe('high');
+  });
+});
+
+describe('adaptive quality', () => {
+  it('shrinks DPR first, then drops a tier, and never overwrites a manual Low', () => {
+    let state = initialAdaptive('high');
+    state = declineQuality(state);
+    expect(state.effective).toBe('high');
+    expect(state.dprScale).toBe(0.75);
+    expect(state.autoLowered).toBe(true);
+    expect(qualityNotice(state)).toMatch(/resolution/i);
+    state = declineQuality(state);
+    expect(state.effective).toBe('medium');
+    expect(state.dprScale).toBe(1);
+    expect(qualityNotice(state)).toMatch(/Medium/);
+    state = declineQuality(state);
+    expect(state.effective).toBe('low');
+    state = declineQuality(state);
+    expect(state.effective).toBe('low');
+    const manualLow = preferQuality(state, 'low');
+    expect(declineQuality(manualLow).effective).toBe('low');
+    expect(inclineQuality(manualLow).effective).toBe('low');
+    expect(qualityNotice(manualLow)).toBeNull();
+  });
+
+  it('can climb back toward the persisted preference, and honors autoQuality=0', () => {
+    let state = declineQuality(declineQuality(initialAdaptive('high')));
+    expect(state.effective).toBe('medium');
+    state = inclineQuality(state);
+    expect(state.effective).toBe('high');
+    expect(state.autoLowered).toBe(false);
+    expect(autoQualityEnabled('?autoQuality=0')).toBe(false);
+    expect(autoQualityEnabled('?autoQuality=off')).toBe(false);
+    expect(autoQualityEnabled('')).toBe(true);
+    expect(scaledDpr([1, 2], 0.75)).toEqual([1, 1.5]);
   });
 });

@@ -5,13 +5,16 @@
 import {
   LinearMipmapLinearFilter,
   LinearSRGBColorSpace,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   RepeatWrapping,
   SRGBColorSpace,
   TextureLoader,
+  WebGLRenderer,
   type BufferGeometry,
   type Texture as TextureType,
 } from 'three';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { getDistrictTextures, type DistrictTextures } from './textures';
 
 export type PbrKey = 'paving' | 'park' | 'brick' | 'stone' | 'stucco' | 'marble' | 'wood' | 'velvet';
@@ -50,6 +53,35 @@ export function hdriUrl(): string {
   return assetUrl(HDRI_PATH);
 }
 
+export const BASIS_TRANSCODER_PATH = 'basis/';
+
+let ktx2Loader: KTX2Loader | null = null;
+let ktx2Failed = false;
+
+export function initKtx2Loader(gl: WebGLRenderer): KTX2Loader | null {
+  if (ktx2Failed) return null;
+  if (ktx2Loader) return ktx2Loader;
+  try {
+    const loader = new KTX2Loader();
+    loader.setTranscoderPath(assetUrl(BASIS_TRANSCODER_PATH));
+    loader.detectSupport(gl);
+    ktx2Loader = loader;
+    return loader;
+  } catch {
+    ktx2Failed = true;
+    ktx2Loader = null;
+    return null;
+  }
+}
+
+function loadOneKtx2(url: string): Promise<TextureType> {
+  const loader = ktx2Loader;
+  if (!loader) return Promise.reject(new Error('KTX2 loader is not ready'));
+  return new Promise((resolve, reject) => {
+    loader.load(url, resolve, undefined, () => reject(new Error(`Failed to load ${url}`)));
+  });
+}
+
 function configure(tex: TextureType, colorSpace: typeof SRGBColorSpace | typeof LinearSRGBColorSpace, anisotropy: number, repeat: [number, number]) {
   tex.colorSpace = colorSpace;
   tex.wrapS = RepeatWrapping;
@@ -78,20 +110,42 @@ export type PbrMaps = {
 
 const mapCache = new Map<string, PbrMaps>();
 
-export async function loadPbrMaps(key: PbrKey, anisotropy: number): Promise<PbrMaps> {
-  const cacheKey = `${key}:${anisotropy}`;
-  const hit = mapCache.get(cacheKey);
-  if (hit) return hit;
+async function loadTriple(key: PbrKey): Promise<[TextureType, TextureType, TextureType, 'ktx2' | 'webp']> {
   const loader = new TextureLoader();
-  const meta = SETS[key];
-  const [diff, nor, arm] = await Promise.all([
+  if (ktx2Loader) {
+    try {
+      const maps = await Promise.all([
+        loadOneKtx2(assetUrl(`tex/${key}_diff.ktx2`)),
+        loadOneKtx2(assetUrl(`tex/${key}_nor.ktx2`)),
+        loadOneKtx2(assetUrl(`tex/${key}_arm.ktx2`)),
+      ]);
+      return [...maps, 'ktx2'];
+    } catch {
+      /* fall through to WebP */
+    }
+  }
+  const maps = await Promise.all([
     loadOne(loader, assetUrl(`tex/${key}_diff.webp`)),
     loadOne(loader, assetUrl(`tex/${key}_nor.webp`)),
     loadOne(loader, assetUrl(`tex/${key}_arm.webp`)),
   ]);
+  return [...maps, 'webp'];
+}
+
+export async function loadPbrMaps(key: PbrKey, anisotropy: number): Promise<PbrMaps> {
+  const cacheKey = `${key}:${anisotropy}:${ktx2Loader ? 'ktx2' : 'webp'}`;
+  const hit = mapCache.get(cacheKey);
+  if (hit) return hit;
+  const meta = SETS[key];
+  const [diff, nor, arm, kind] = await loadTriple(key);
   configure(diff, SRGBColorSpace, anisotropy, meta.repeat);
   configure(nor, LinearSRGBColorSpace, anisotropy, meta.repeat);
   configure(arm, LinearSRGBColorSpace, anisotropy, meta.repeat);
+  if (kind === 'ktx2') {
+    diff.generateMipmaps = false;
+    nor.generateMipmaps = false;
+    arm.generateMipmaps = false;
+  }
   const rough = arm.clone();
   rough.channel = 1;
   const metal = arm.clone();
@@ -114,9 +168,49 @@ export type PlazaMaterials = {
   velvet: MeshStandardMaterial;
   gold: MeshStandardMaterial;
   glass: MeshStandardMaterial;
+  water: MeshStandardMaterial;
   ink: MeshStandardMaterial;
   source: 'pbr' | 'procedural';
+  physical: boolean;
 };
+
+function makeGold(physical: boolean): MeshStandardMaterial {
+  if (physical) {
+    return new MeshPhysicalMaterial({
+      color: '#C9A45B', metalness: 0.9, roughness: 0.22,
+      clearcoat: 0.55, clearcoatRoughness: 0.22, envMapIntensity: 1.15,
+    });
+  }
+  return new MeshStandardMaterial({ color: '#C9A45B', metalness: 0.82, roughness: 0.28, envMapIntensity: 1 });
+}
+
+function makeGlass(physical: boolean): MeshStandardMaterial {
+  if (physical) {
+    return new MeshPhysicalMaterial({
+      color: '#d4c4c8', metalness: 0.05, roughness: 0.06,
+      transmission: 0.65, thickness: 0.1, ior: 1.45,
+      transparent: true, opacity: 1, envMapIntensity: 1.15,
+      emissive: '#F4D9E4', emissiveIntensity: 0.08,
+    });
+  }
+  return new MeshStandardMaterial({
+    color: '#c8b0b8', metalness: 0.55, roughness: 0.08, transparent: true, opacity: 0.42,
+    emissive: '#F4D9E4', emissiveIntensity: 0.16, envMapIntensity: 1,
+  });
+}
+
+function makeWater(physical: boolean): MeshStandardMaterial {
+  if (physical) {
+    return new MeshPhysicalMaterial({
+      color: '#7ecfe0', metalness: 0.04, roughness: 0.04,
+      transmission: 0.55, thickness: 0.25, ior: 1.33,
+      transparent: true, opacity: 0.85, envMapIntensity: 1.2,
+    });
+  }
+  return new MeshStandardMaterial({
+    color: '#7ecfe0', transparent: true, opacity: 0.55, roughness: 0.08, metalness: 0.25, envMapIntensity: 1.2,
+  });
+}
 
 function fromMaps(key: PbrKey, maps: PbrMaps | undefined, fallback?: TextureType): MeshStandardMaterial {
   const meta = SETS[key];
@@ -134,7 +228,7 @@ function fromMaps(key: PbrKey, maps: PbrMaps | undefined, fallback?: TextureType
   });
 }
 
-export function proceduralPlazaMaterials(seed: number, textures?: DistrictTextures): PlazaMaterials {
+export function proceduralPlazaMaterials(seed: number, textures?: DistrictTextures, physical = false): PlazaMaterials {
   const tex = textures ?? getDistrictTextures(seed);
   return {
     paving: new MeshStandardMaterial({ map: tex.paving, roughness: 0.9, color: '#8a847c' }),
@@ -145,22 +239,21 @@ export function proceduralPlazaMaterials(seed: number, textures?: DistrictTextur
     marble: new MeshStandardMaterial({ map: tex.marble, roughness: 0.28, metalness: 0.16, color: '#2a272e' }),
     wood: new MeshStandardMaterial({ map: tex.wood, roughness: 0.8 }),
     velvet: new MeshStandardMaterial({ map: tex.velvet, roughness: 0.72, color: '#6a3a4e' }),
-    gold: new MeshStandardMaterial({ color: '#C9A45B', metalness: 0.82, roughness: 0.28, envMapIntensity: 1 }),
-    glass: new MeshStandardMaterial({
-      color: '#c8b0b8', metalness: 0.55, roughness: 0.08, transparent: true, opacity: 0.42,
-      emissive: '#F4D9E4', emissiveIntensity: 0.16, envMapIntensity: 1,
-    }),
+    gold: makeGold(physical),
+    glass: makeGlass(physical),
+    water: makeWater(physical),
     ink: new MeshStandardMaterial({ color: '#070605', metalness: 0.35, roughness: 0.45 }),
     source: 'procedural',
+    physical,
   };
 }
 
-export async function loadPlazaMaterials(seed: number, anisotropy: number): Promise<PlazaMaterials> {
+export async function loadPlazaMaterials(seed: number, anisotropy: number, physical = false): Promise<PlazaMaterials> {
   try {
     const keys = Object.keys(SETS) as PbrKey[];
     const loaded = await Promise.all(keys.map((key) => loadPbrMaps(key, anisotropy)));
     const byKey = Object.fromEntries(keys.map((key, i) => [key, loaded[i]])) as Record<PbrKey, PbrMaps>;
-    const mats = proceduralPlazaMaterials(seed);
+    const mats = proceduralPlazaMaterials(seed, undefined, physical);
     (Object.keys(SETS) as PbrKey[]).forEach((key) => {
       mats[key].dispose();
       mats[key] = fromMaps(key, byKey[key]);
@@ -168,7 +261,7 @@ export async function loadPlazaMaterials(seed: number, anisotropy: number): Prom
     mats.source = 'pbr';
     return mats;
   } catch {
-    return proceduralPlazaMaterials(seed);
+    return proceduralPlazaMaterials(seed, undefined, physical);
   }
 }
 

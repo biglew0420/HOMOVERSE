@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, SoftShadows } from '@react-three/drei';
-import { ACESFilmicToneMapping, AgXToneMapping, PCFSoftShadowMap, Vector3 } from 'three';
+import { ACESFilmicToneMapping, AgXToneMapping, PCFSoftShadowMap, Raycaster, Vector3, type Object3D } from 'three';
 import { SceneEffects } from './SceneEffects';
+import { AdaptiveQuality } from './AdaptiveQuality';
 import { hdriUrl } from '../lib/pbr';
 import { type QualitySettings } from '../lib/quality';
 import { Avatar } from './Avatar';
@@ -47,6 +48,10 @@ type Props = {
   rank: HomovRankId;
   displayName: string;
   quality: QualitySettings;
+  autoQuality?: boolean;
+  onQualityDecline?: () => void;
+  onQualityIncline?: () => void;
+  onQualityFallback?: () => void;
 };
 
 function useKeys() {
@@ -80,6 +85,7 @@ function Mover({ setMe, sim, district, locked, nav, onArrived }: {
 }) {
   const keys = useKeys();
   const last = useRef(0);
+  const vel = useRef({ x: 0, z: 0 });
   const lockedRef = useRef(locked);
   lockedRef.current = locked;
 
@@ -99,6 +105,8 @@ function Mover({ setMe, sim, district, locked, nav, onArrived }: {
     if (keys.current.e) lookInput.yaw -= 1.5 * stepDt;
 
     if (!lockedRef.current && nav) {
+      vel.current.x = 0;
+      vel.current.z = 0;
       if (nav.mode === 'jump') {
         const landed = tryMove(nav.x, nav.z, 0, 0, district.fountain);
         sim.current.x = landed.x;
@@ -140,8 +148,19 @@ function Mover({ setMe, sim, district, locked, nav, onArrived }: {
         if (len > 1) { ax /= len; az /= len; }
       }
     }
+    if (lockedRef.current) {
+      vel.current.x = 0;
+      vel.current.z = 0;
+    }
     const wish = wishVector(ax, az, lookInput.yaw);
-    const next = tryMove(sim.current.x, sim.current.z, wish.dx * WALK_SPEED * stepDt, wish.dz * WALK_SPEED * stepDt, district.fountain);
+    const ease = 1 - Math.exp(-12 * stepDt);
+    vel.current.x += (wish.dx * WALK_SPEED - vel.current.x) * ease;
+    vel.current.z += (wish.dz * WALK_SPEED - vel.current.z) * ease;
+    if (ax === 0 && az === 0 && Math.hypot(vel.current.x, vel.current.z) < 0.05) {
+      vel.current.x = 0;
+      vel.current.z = 0;
+    }
+    const next = tryMove(sim.current.x, sim.current.z, vel.current.x * stepDt, vel.current.z * stepDt, district.fountain);
     const moving = next.x !== sim.current.x || next.z !== sim.current.z;
     sim.current.x = next.x;
     sim.current.z = next.z;
@@ -154,17 +173,65 @@ function Mover({ setMe, sim, district, locked, nav, onArrived }: {
   return null;
 }
 
+const CAM_DIST = 4.6;
+const CAM_SHOULDER = 0.42;
+const CAM_LOOK_Y = 1.35;
+const CAM_EYE_Y = 2.05;
+const scratchDir = new Vector3();
+
+function isCamCollider(obj: Object3D): boolean {
+  let node: Object3D | null = obj;
+  while (node) {
+    if (node.userData?.camIgnore) return false;
+    if (node.userData?.camCollide) return true;
+    node = node.parent;
+  }
+  return false;
+}
+
+function desiredRig(x: number, z: number, yaw: number, pitch: number, target: Vector3, look: Vector3) {
+  const backX = Math.sin(yaw);
+  const backZ = Math.cos(yaw);
+  const rightX = Math.cos(yaw);
+  const rightZ = -Math.sin(yaw);
+  const horiz = Math.cos(pitch) * CAM_DIST;
+  const camY = Math.max(0.65, CAM_EYE_Y + Math.sin(pitch) * CAM_DIST);
+  look.set(x - backX * 0.35 + rightX * CAM_SHOULDER * 0.35, CAM_LOOK_Y, z - backZ * 0.35 + rightZ * CAM_SHOULDER * 0.35);
+  target.set(x + backX * horiz + rightX * CAM_SHOULDER, camY, z + backZ * horiz + rightZ * CAM_SHOULDER);
+}
+
 function FollowCam({ sim }: { sim: React.MutableRefObject<Sim> }) {
   const desired = useRef(new Vector3());
   const lookAt = useRef(new Vector3());
+  const smoothLook = useRef(new Vector3());
+  const ray = useRef(new Raycaster());
+  const aimed = useRef(false);
   useFrame((state, dt) => {
     const { x, z } = sim.current;
-    const yaw = lookInput.yaw;
-    desired.current.set(x + Math.sin(yaw) * 4.8, 2.05, z + Math.cos(yaw) * 4.8);
-    const blend = 1 - Math.exp(-4.2 * frameStep(dt || 0.016));
-    state.camera.position.lerp(desired.current, blend);
-    lookAt.current.set(x, 1.25, z);
-    state.camera.lookAt(lookAt.current);
+    const step = frameStep(dt || 0.016);
+    desiredRig(x, z, lookInput.yaw, lookInput.pitch, desired.current, lookAt.current);
+    scratchDir.copy(desired.current).sub(lookAt.current);
+    const length = scratchDir.length();
+    if (length > 0.001) {
+      scratchDir.multiplyScalar(1 / length);
+      ray.current.near = 0.15;
+      ray.current.far = length;
+      ray.current.set(lookAt.current, scratchDir);
+      const hit = ray.current.intersectObjects(state.scene.children, true).find((entry) => isCamCollider(entry.object) && entry.distance > 0.2);
+      if (hit && hit.distance < length) {
+        desired.current.copy(lookAt.current).addScaledVector(scratchDir, Math.max(0.4, hit.distance - 0.2));
+      }
+    }
+    const blend = 1 - Math.exp(-6 * step);
+    if (!aimed.current) {
+      state.camera.position.copy(desired.current);
+      smoothLook.current.copy(lookAt.current);
+      aimed.current = true;
+    } else {
+      state.camera.position.lerp(desired.current, blend);
+      smoothLook.current.lerp(lookAt.current, blend);
+    }
+    state.camera.lookAt(smoothLook.current);
   });
   return null;
 }
@@ -233,10 +300,11 @@ function Lighting({ quality }: { quality: QualitySettings }) {
   );
 }
 
-export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav, onArrived, memberBadge, tagColor, rank, displayName, quality }: Props) {
+export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav, onArrived, memberBadge, tagColor, rank, displayName, quality, autoQuality = true, onQualityDecline, onQualityIncline, onQualityFallback }: Props) {
   const sim = useRef<Sim>({ x: me.x, z: me.z });
   useEffect(() => {
     lookInput.yaw = 0;
+    lookInput.pitch = -0.1;
   }, []);
   const lockedRefScene = useRef(locked);
   useEffect(() => {
@@ -250,11 +318,17 @@ export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav,
     <Canvas
       shadows={quality.shadows}
       dpr={quality.dpr}
-      camera={{ position: [0, 2.05, SPAWN.z + 4.8], fov: 50, near: 0.08, far: 80 }}
+      camera={{ position: [CAM_SHOULDER, 2.05, SPAWN.z + CAM_DIST], fov: 50, near: 0.08, far: 80 }}
       style={{ touchAction: 'none', width: '100%', height: '100%' }}
       gl={{ antialias: quality.antialias, powerPreference: 'high-performance', toneMappingExposure: quality.exposure }}
     >
       <Lighting quality={quality} />
+      <AdaptiveQuality
+        enabled={autoQuality}
+        onDecline={() => onQualityDecline?.()}
+        onIncline={() => onQualityIncline?.()}
+        onFallback={() => onQualityFallback?.()}
+      />
       <DistrictView district={district} hotId={hotId} player={{ x: me.x, z: me.z }} rank={rank} quality={quality} />
       <Mover setMe={setMe} sim={sim} district={district} locked={locked} nav={nav} onArrived={onArrived} />
       <FollowCam sim={sim} />

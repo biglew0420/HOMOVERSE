@@ -17,7 +17,7 @@ npm test
 npm run dev
 ```
 
-Open the URL Vite prints (usually `http://localhost:5173`). Optional Liveblocks presence: copy `.env.example` to `.env.local` and set `VITE_LIVEBLOCKS_PUBLIC_KEY`. Without that key the app stays in solo mode. Do not commit `.env` or `.env.local`.
+Open the URL Vite prints (usually `http://localhost:5173`). Optional Liveblocks presence: copy `.env.example` to `.env.local` and set `VITE_LIVEBLOCKS_PUBLIC_KEY` and `VITE_ENABLE_MULTIPLAYER=true`. Live player presence is parked: without both, the app stays in solo mode. Do not commit `.env` or `.env.local`.
 
 ## How to play
 
@@ -28,7 +28,7 @@ Open the URL Vite prints (usually `http://localhost:5173`). Optional Liveblocks 
 - Enterable shops: Golden Hour Lounge (demo slot inside), The Tailor, The Café, Members' Lounge (home of **Homo Bingo**), and homoGAP (link to the real merch shop, new tab). Other façades are window-shopping only.
 - Laurent greets at the Golden Hour door, Jules Wren keeps the Tailor, Wes Holloway sits the plaza bench. Thought bubbles are light and not about money.
 - **User** holds your local name, avatar shortcut, demo balance, mute, and the read-only HOMOV tools (Connect wallet, or paste an address / basename). A pasted address is a preview; use **Prove wallet** (a free `personal_sign`, no gas) or connect the matching wallet to wear the badge and enter the Members' Booth. Accounts coming soon.
-- **Quality** is High, Medium, or Low. High uses the dusk HDRI, shadows, SSAO, bloom, and AgX tone mapping. Medium keeps the HDRI, shadows, and a lighter bloom. Low caps DPR at 1 and drops the heavy passes so mid-range phones can stay near 30 fps. The app picks a default from device memory and whether you are on a phone; you can change it any time. It is remembered on this device.
+- **Quality** is High, Medium, or Low. High uses the dusk HDRI, shadows, SSAO, bloom, physical glass and gold, a mild dusk grade, and AgX tone mapping. Medium keeps the HDRI, shadows, physical accents, grade, and a lighter bloom. Low caps DPR at 1 and drops the heavy passes so mid-range phones can stay near 30 fps. The app picks a default from device memory and whether you are on a phone; you can change it any time, and that choice is remembered on this device. If the frame rate stays too low, the session can drop DPR or a tier automatically without overwriting your saved pick (add `?autoQuality=0` to measure a fixed tier). Walk with the bottom-left stick. On a phone, drag the right side of the screen to look, including up and down.
 - **Use my location** is optional and never required for walking, interiors, or the demo slot.
 - **Reset local demo** clears the saved avatar, layout, name, and demo-credit balance on this device. Mute is kept.
 
@@ -53,7 +53,7 @@ Each daub spends one **demo HOMOV dauber**, shown as a gold HOMOV coin stamp. Yo
 
 ## Quality limits
 
-This is a stylized boutique evening, not photoreal architecture and not a GTA-like city. Storefronts use CC0 PBR maps from Poly Haven (see `ASSETS.md`) with gold trim, pilasters, cornices, awnings, and lit glass, plus distance LOD. Interiors are stylized rooms with tiled floors, not scanned spaces. A dusk HDRI (Joburg Central Sunset) lights the plaza on High and Medium, with fog, shadows, optional AO and bloom, and AgX or ACES tone mapping. Characters are still mannequins with better heads, collars, and Laurent's gold H pin — not photogrammetry. Fallback procedural canvases load if a texture fails. The look is closer to a lit stage set than a photograph.
+This is a stylized boutique evening, not photoreal architecture and not a GTA-like city. Storefronts use CC0 PBR maps from Poly Haven (see `ASSETS.md`) with beveled masses, barrel roofs, gold trim, and lit glass, plus distance LOD. Interiors are stylized rooms with tiled floors, not scanned spaces. A dusk HDRI (Joburg Central Sunset) lights the plaza on High and Medium, with fog, shadows, optional AO, bloom, a mild color grade, and AgX or ACES tone mapping. The camera sits over the right shoulder and shortens if it would clip a wall. Characters are still mannequins with a simple walk cycle — not photogrammetry. Fallback procedural canvases load if a texture fails. The look is closer to a lit stage set than a photograph.
 
 ## Safeguards
 
