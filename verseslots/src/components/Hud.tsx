@@ -8,6 +8,7 @@ import { theme, cssVars } from '../lib/theme';
 import { HOMOV_CONFIG, type HomovRank } from '../lib/homov';
 import { demoAudio } from '../lib/audio';
 import type { HomovState } from '../hooks/useHomov';
+import { setAccent, useAccent } from '../lib/luxe';
 import { QUALITY_IDS, type QualityId, type QualitySettings } from '../lib/quality';
 
 export function useLandscape() {
@@ -82,6 +83,7 @@ export function Hud(props: Props) {
   const landscape = useLandscape();
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const accent = useAccent();
   const solo = props.online.startsWith('solo') && props.here <= 1;
   const [userOpen, setUserOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -208,6 +210,10 @@ export function Hud(props: Props) {
             {QUALITY_IDS.map((id) => (
               <option key={id} value={id}>{id[0].toUpperCase() + id.slice(1)}</option>
             ))}
+          </select>
+          <select data-testid="accent-select" aria-label="Theme accent" style={field} value={accent} onChange={(e) => setAccent(e.target.value === 'pride' ? 'pride' : 'gold')}>
+            <option value="gold">Black &amp; Gold</option>
+            <option value="pride">Gold + Pride</option>
           </select>
           <button type="button" style={button} data-testid="mute-toggle" aria-pressed={props.muted} onClick={props.onMute}>
             {props.muted ? 'Sound off' : 'Sound on'}

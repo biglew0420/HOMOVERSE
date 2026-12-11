@@ -11,6 +11,7 @@ import { NpcFigures } from './Npc';
 import { StorefrontMesh } from './Storefront';
 import { StreetDressing } from './StreetDressing';
 import { InstancedLamps, InstancedTrees } from './PlazaInstances';
+import { LuxeLayer } from './LuxeLayer';
 import { SmoothBox } from './SmoothBox';
 import type { HomovRankId } from '../lib/homov';
 import type { QualitySettings } from '../lib/quality';
@@ -180,7 +181,7 @@ export function DistrictView({
       <mesh rotation-x={-Math.PI / 2} material={mats.park} receiveShadow>
         <circleGeometry args={[22, quality.circleSegments]} onUpdate={(g) => ensureUv2(g)} />
       </mesh>
-      <mesh position={[0, 0.02, 0]} rotation-x={-Math.PI / 2} material={mats.paving} receiveShadow>
+      <mesh position={[0, 0.02, 0]} rotation-x={-Math.PI / 2} material={mats.marble} receiveShadow>
         <circleGeometry args={[8.05, quality.circleSegments]} onUpdate={(g) => ensureUv2(g)} />
       </mesh>
       <StreetDressing mats={mats} quality={quality} />
@@ -188,6 +189,7 @@ export function DistrictView({
         <ringGeometry args={[7.6, 8.9, quality.circleSegments]} />
         <meshStandardMaterial color={theme.gold} transparent opacity={0.12} />
       </mesh>
+      <LuxeLayer quality={quality} />
       <Fountain mats={mats} quality={quality} />
       <InstancedLamps spots={district.lamps} quality={quality} player={player} />
       <InstancedTrees trees={district.trees} mats={mats} quality={quality} />
