@@ -1,7 +1,7 @@
 export const SKIN_TONES = ['#f3d2b5', '#e0b08a', '#c68642', '#8d5524', '#4a312c'] as const;
 export const HAIR_STYLES = ['none', 'short', 'long'] as const;
 export const HAIR_COLORS = ['#1c1c1c', '#4a3428', '#c4a574', '#d4af37', '#6b2d2d'] as const;
-export const OUTFITS = ['black-gold', 'gold-trim', 'night', 'ivory', 'knight'] as const;
+export const OUTFITS = ['black-gold', 'gold-trim', 'night', 'ivory', 'knight', 'suit', 'tank', 'leather', 'robe'] as const;
 
 export const OUTFIT_LABELS: Record<(typeof OUTFITS)[number], string> = {
   'black-gold': 'Black & Gold',
@@ -9,6 +9,10 @@ export const OUTFIT_LABELS: Record<(typeof OUTFITS)[number], string> = {
   night: 'Night',
   ivory: 'Ivory',
   knight: 'Knight Armor',
+  suit: 'Tailored Suit',
+  tank: 'Tank & Shorts',
+  leather: 'Leather Look',
+  robe: 'Gold Robe',
 };
 
 export type HairStyle = (typeof HAIR_STYLES)[number];
@@ -29,6 +33,10 @@ const OUTFIT_COLORS: Record<OutfitId, OutfitColors> = {
   night: { jacket: '#1b2430', pants: '#12141a', accent: '#d4af37', shoes: '#0e1014' },
   ivory: { jacket: '#e7d8c4', pants: '#2a2622', accent: '#d4af37', shoes: '#1a1612' },
   knight: { jacket: '#a9adb3', pants: '#7d8187', accent: '#d4af37', shoes: '#5c6066', armor: true, cape: '#0e0d0c' },
+  suit: { jacket: '#17171c', pants: '#17171c', accent: '#d4af37', shoes: '#0a0a0a' },
+  tank: { jacket: '#f4eee2', pants: '#c98ba5', accent: '#d4af37', shoes: '#f4eee2' },
+  leather: { jacket: '#0c0b0b', pants: '#0c0b0b', accent: '#c9a45b', shoes: '#050505' },
+  robe: { jacket: '#c9a45b', pants: '#c9a45b', accent: '#f4eee2', shoes: '#2a2418' },
 };
 
 export const DEFAULT_AVATAR: AvatarStyle = { skin: 1, hair: 'short', hairColor: 0, outfit: 'black-gold' };

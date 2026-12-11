@@ -5,6 +5,9 @@ import { LookPad } from './components/LookPad';
 import { Hud, useLandscape } from './components/Hud';
 import { Interior, MembersBooth, FadeVeil } from './components/Interior';
 import { Bingo } from './components/Bingo';
+import { ThemedSlot } from './components/ThemedSlot';
+import { DressUp, DanceFloor } from './components/Activities';
+import { machineById } from './lib/themedSlots';
 import { BUILDINGS } from './lib/buildings';
 import { GOLDEN_HOUR_ID } from './lib/shops';
 import { acceptWinEvent, MAX_PLAY_PAYOUT, type SafeWin } from './lib/winEvent';
@@ -37,7 +40,7 @@ const randomMe = (): Presence => ({
   status: 'active',
 });
 type Win = SafeWin & { t: number };
-type Activity = null | 'slot' | 'booth' | 'bingo';
+type Activity = null | 'slot' | 'booth' | 'bingo' | 'pride' | 'leather' | 'diva' | 'dress' | 'dance';
 
 function buildingName(id: string) {
   return BUILDINGS.find((b) => b.id === id)?.name ?? id;
@@ -354,6 +357,9 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
           onPlay={() => setActivity('slot')}
           onBooth={() => { if (memberUnlocked) setActivity('booth'); }}
           onPlayBingo={() => setActivity('bingo')}
+          onPlayThemed={(id) => setActivity(id)}
+          onDressUp={() => setActivity('dress')}
+          onDance={() => setActivity('dance')}
         />
       )}
       {activity === 'booth' && <MembersBooth rank={rank} onExit={() => setActivity(null)} />}
@@ -367,6 +373,19 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
           }}
         />
       )}
+      {(activity === 'pride' || activity === 'leather' || activity === 'diva') && machineById(activity) && (
+        <ThemedSlot
+          machine={machineById(activity)!}
+          credits={credits}
+          epoch={epochTick}
+          fx={quality.id === 'high' ? 'full' : quality.id === 'medium' ? 'lite' : 'lite'}
+          onSpend={spend}
+          onPayout={payout}
+          onClose={() => setActivity(null)}
+        />
+      )}
+      {activity === 'dress' && <DressUp avatar={avatar} onAvatar={setAvatar} onClose={() => setActivity(null)} />}
+      {activity === 'dance' && <DanceFloor reducedFx={quality.id === 'low'} onClose={() => setActivity(null)} />}
       <FadeVeil on={fading} />
     </>
   );
