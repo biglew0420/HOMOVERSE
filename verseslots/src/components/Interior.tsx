@@ -86,6 +86,9 @@ export function Interior({
   onPlay,
   onBooth,
   onPlayBingo,
+  onPlayThemed,
+  onDressUp,
+  onDance,
 }: {
   shopId: string;
   shopName: string;
@@ -95,6 +98,9 @@ export function Interior({
   onPlay: () => void;
   onBooth: () => void;
   onPlayBingo: () => void;
+  onPlayThemed: (id: 'pride' | 'leather' | 'diva') => void;
+  onDressUp: () => void;
+  onDance: () => void;
 }) {
   const copy: Record<string, { mood: string; detail: string; floor: string }> = {
     golden: {
@@ -116,6 +122,16 @@ export function Interior({
       mood: 'Leather chairs, low gold lamps, mauve velvet, and a table for Homo Bingo.',
       detail: 'Free play with demo HOMOV daubers. Your real HOMOV is never spent.',
       floor: '#1a1016',
+    },
+    'ivory-row': {
+      mood: 'Maison Mirror: gilt mirrors, a velvet bench, rails of suits, tanks, leather and gold silk.',
+      detail: 'Try any look for free. It saves on this device only. Nothing here is for sale.',
+      floor: '#17121a',
+    },
+    'lamp-arcade': {
+      mood: 'Rainbow Arcade: three cabinets humming under a disco ball, a lit dance floor at the back.',
+      detail: 'Demo credits only. No cash value, no prizes, no cashout. Free play for fun.',
+      floor: '#120c18',
     },
     homogap: {
       mood: 'The cut, the cloth, the house mark on something you can wear out the door.',
@@ -149,6 +165,11 @@ export function Interior({
               Members' Booth · HOMO Member badge required (read-only balance check)
             </span>
           )}
+          {(shopId === 'golden' || shopId === 'lamp-arcade') && <Action testid="play-pride" onClick={() => onPlayThemed('pride')}>Pride Rainbow Reels</Action>}
+          {(shopId === 'golden' || shopId === 'lamp-arcade') && <Action testid="play-leather" onClick={() => onPlayThemed('leather')}>Leather &amp; Gold</Action>}
+          {(shopId === 'golden' || shopId === 'lamp-arcade') && <Action testid="play-diva" onClick={() => onPlayThemed('diva')}>Drag Diva Disco</Action>}
+          {shopId === 'lamp-arcade' && <Action testid="open-dance-floor" onClick={onDance}>Dance floor</Action>}
+          {(shopId === 'ivory-row' || shopId === 'tailor') && <Action testid="open-dress-up" onClick={onDressUp}>Try on outfits</Action>}
           {shopId === 'members' && <Action testid="play-homo-bingo" onClick={onPlayBingo}>Play Homo Bingo</Action>}
           {shopId === 'homogap' && <Action testid="homogap-shop-link" href={HOMOGAP_SHOP_URL}>Shop homoGAP (opens in a new tab)</Action>}
         </div>

@@ -8,6 +8,7 @@ import { theme, cssVars } from '../lib/theme';
 import { HOMOV_CONFIG, type HomovRank } from '../lib/homov';
 import { demoAudio } from '../lib/audio';
 import type { HomovState } from '../hooks/useHomov';
+import { setAccent, useAccent } from '../lib/luxe';
 import { QUALITY_IDS, type QualityId, type QualitySettings } from '../lib/quality';
 
 export function useLandscape() {
@@ -81,6 +82,9 @@ type Props = {
 export function Hud(props: Props) {
   const landscape = useLandscape();
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const accent = useAccent();
+  const solo = props.online.startsWith('solo') && props.here <= 1;
   const [userOpen, setUserOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -125,7 +129,7 @@ export function Hud(props: Props) {
     zIndex: 30,
     pointerEvents: 'none',
     padding: 'max(6px, env(safe-area-inset-top)) 8px 6px',
-    background: `linear-gradient(${theme.black}f8, ${theme.black}f0 86%, transparent)`,
+    background: `linear-gradient(${theme.black}e6, ${theme.black}99 70%, transparent)`,
     color: theme.ivory,
     fontSize: 12,
     lineHeight: 1.3,
@@ -167,24 +171,38 @@ export function Hud(props: Props) {
         data-layout-mode={props.areaMode}
         data-movement-locked={props.movementLocked ? 'yes' : 'no'}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
-          <b style={{ color: theme.gold, fontSize: 16, letterSpacing: 1 }}>HOMOVERSE</b>
-          <span data-testid="credits">DEMO CREDITS: {props.credits}</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+          <b style={{ color: theme.gold, fontSize: 15, letterSpacing: 2 }}>HOMOVERSE</b>
+          <span style={{ display: 'flex', gap: 6, alignItems: 'center', pointerEvents: 'auto' }}>
+            <span
+              data-testid="credits"
+              style={{ border: `1px solid ${theme.gold}`, borderRadius: 999, padding: '3px 10px', background: `${theme.black}cc`, color: theme.goldBright, fontWeight: 600, fontSize: 12 }}
+            >DEMO CREDITS: {props.credits}</span>
+            <button
+              type="button"
+              data-testid="menu-toggle"
+              aria-expanded={menuOpen}
+              aria-label="Menu"
+              style={{ ...button, minHeight: 36, minWidth: 44, padding: '4px 10px', fontSize: 16 }}
+              onClick={() => { setMenuOpen((o) => !o); demoAudio.click(); }}
+            >{menuOpen ? '✕' : '☰'}</button>
+          </span>
         </div>
-        <div data-testid="disclaimer" style={{ color: theme.ivory }}>
+        <div data-testid="disclaimer" style={{ color: theme.ivory, opacity: 0.78, fontSize: 9.5, lineHeight: 1.25, marginTop: 2 }}>
           Demo credits are not HOMO tokens. No cash value, no prizes, no cashout. Not purchasable, transferable, or redeemable.
         </div>
-        <div style={{ opacity: 0.9 }}>{props.online} · {props.here} here · stylized, not photoreal · <span data-testid="fps">{fps ? `${Math.round(fps)} fps` : '… fps'}</span></div>
-        {props.qualityNotice ? <div data-testid="quality-notice" style={{ color: theme.gold }}>{props.qualityNotice}</div> : null}
+        {props.qualityNotice ? <div data-testid="quality-notice" style={{ color: theme.gold, fontSize: 10 }}>{props.qualityNotice}</div> : null}
+        <div data-testid="menu-panel" style={{ display: menuOpen ? 'block' : 'none', marginTop: 6, padding: 8, borderRadius: 12, border: `1px solid ${theme.gold}66`, background: `${theme.black}f2`, pointerEvents: 'auto' }}>
+        <div style={{ opacity: 0.9 }}>{props.online}{solo ? '' : ` · ${props.here} here`} · <span data-testid="fps">{fps ? `${Math.round(fps)} fps` : '… fps'}</span></div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6, pointerEvents: 'auto' }}>
           <select data-testid="layout-select" aria-label="Procedural district" style={field} value={props.layoutKey} onChange={(e) => props.onLayout(e.target.value as LayoutKey)}>
             {LAYOUTS.map((layout) => (
               <option key={layout.key} value={layout.key}>{layout.name}</option>
             ))}
           </select>
-          <button type="button" style={button} data-testid="search-toggle" onClick={() => { setSearchOpen((o) => !o); setUserOpen(false); setAvatarOpen(false); demoAudio.click(); }}>Search</button>
-          <button type="button" style={button} data-testid="user-toggle" onClick={() => { setUserOpen((o) => !o); setSearchOpen(false); demoAudio.click(); }}>User</button>
-          <button type="button" style={button} data-testid="avatar-toggle" onClick={() => { setAvatarOpen((o) => !o); setSearchOpen(false); demoAudio.click(); }}>Avatar</button>
+          <button type="button" style={button} data-testid="search-toggle" onClick={() => { setSearchOpen((o) => !o); setUserOpen(false); setAvatarOpen(false); setMenuOpen(false); demoAudio.click(); }}>Search</button>
+          <button type="button" style={button} data-testid="user-toggle" onClick={() => { setUserOpen((o) => !o); setSearchOpen(false); setMenuOpen(false); demoAudio.click(); }}>User</button>
+          <button type="button" style={button} data-testid="avatar-toggle" onClick={() => { setAvatarOpen((o) => !o); setSearchOpen(false); setMenuOpen(false); demoAudio.click(); }}>Avatar</button>
           <button type="button" style={button} data-testid="locate" onClick={props.onLocate} disabled={props.geoStatus === 'pending' || props.geoStatus === 'unsupported'}>
             {props.geoStatus === 'pending' ? 'Checking location…' : 'Use my location'}
           </button>
@@ -193,6 +211,10 @@ export function Hud(props: Props) {
               <option key={id} value={id}>{id[0].toUpperCase() + id.slice(1)}</option>
             ))}
           </select>
+          <select data-testid="accent-select" aria-label="Theme accent" style={field} value={accent} onChange={(e) => setAccent(e.target.value === 'pride' ? 'pride' : 'gold')}>
+            <option value="gold">Black &amp; Gold</option>
+            <option value="pride">Gold + Pride</option>
+          </select>
           <button type="button" style={button} data-testid="mute-toggle" aria-pressed={props.muted} onClick={props.onMute}>
             {props.muted ? 'Sound off' : 'Sound on'}
           </button>
@@ -200,6 +222,7 @@ export function Hud(props: Props) {
         </div>
         <div data-testid="area-notice" data-geo={props.geoStatus}>{notice}</div>
         <div style={{ opacity: 0.9 }}>On this device only. Not an account. {props.wins[0] ? `Last demo win +${props.wins[0].amount} demo credits` : 'No demo wins yet.'}</div>
+        </div>
         <span data-testid="player-pos" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>{props.pos.x.toFixed(2)},{props.pos.z.toFixed(2)}</span>
         <span data-testid="district-signature" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>{props.districtSignature}</span>
         <span data-testid="avatar-applied" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>{props.avatar.outfit}</span>
@@ -274,9 +297,9 @@ export function Hud(props: Props) {
           style={{
             position: 'fixed',
             zIndex: 34,
-            left: '50%',
-            bottom: landscape ? 16 : 132,
-            transform: 'translateX(-50%)',
+            right: 12,
+            bottom: landscape ? 16 : 150,
+            maxWidth: '58vw',
             pointerEvents: 'auto',
             ...button,
             boxShadow: `0 0 12px ${theme.blush}55`,

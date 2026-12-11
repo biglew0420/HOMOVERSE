@@ -1,3 +1,4 @@
+import { lampLight } from '../lib/luxe';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Object3D, type InstancedMesh } from 'three';
 import type { LampSpot, TreeSpot } from '../lib/district';
@@ -139,7 +140,7 @@ export function InstancedLamps({ spots, quality, player }: { spots: LampSpot[]; 
         <meshStandardMaterial color={theme.coolRose} transparent opacity={0.12} emissive={theme.blush} emissiveIntensity={0.3} />
       </instancedMesh>
       {lit.map((lamp) => (
-        <pointLight key={`${lamp.x}:${lamp.z}`} position={[lamp.x, 2.9, lamp.z]} color="#ffd9a0" intensity={0.65} distance={6.5} />
+        <pointLight key={`${lamp.x}:${lamp.z}`} position={[lamp.x, 2.9, lamp.z]} color={lampLight(quality.id).color} intensity={lampLight(quality.id).intensity} distance={7} />
       ))}
     </group>
   );

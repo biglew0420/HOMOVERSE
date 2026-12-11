@@ -16,7 +16,7 @@ export type ShopDef = {
   searchHint: string;
 };
 
-/** Canon shops of the ring. Golden Hour is the only demo slot. No token shop. */
+/** Canon shops of the ring. Golden Hour and Rainbow Arcade hold the demo slots. No token shop. */
 export const SHOPS: ShopDef[] = [
   {
     id: 'golden',
@@ -76,14 +76,14 @@ export const SHOPS: ShopDef[] = [
   },
   {
     id: 'ivory-row',
-    name: 'Ivory Row',
-    kind: 'facade',
-    enterable: false,
+    name: 'Maison Mirror',
+    kind: 'tailor',
+    enterable: true,
     playable: false,
     material: 'stucco',
-    signColor: theme.ivory,
+    signColor: theme.goldTrim,
     awningColor: theme.blush,
-    searchHint: 'Window shopping only',
+    searchHint: 'Dress-up boutique · try outfits, free',
   },
   {
     id: 'dusk-atelier',
@@ -98,14 +98,14 @@ export const SHOPS: ShopDef[] = [
   },
   {
     id: 'lamp-arcade',
-    name: 'Lamp Arcade',
-    kind: 'facade',
-    enterable: false,
-    playable: false,
+    name: 'Rainbow Arcade',
+    kind: 'lounge',
+    enterable: true,
+    playable: true,
     material: 'stone',
-    signColor: theme.gold,
-    awningColor: theme.blush,
-    searchHint: 'Window shopping only',
+    signColor: theme.goldTrim,
+    awningColor: theme.coolRose,
+    searchHint: 'Pride, Leather & Gold, Drag Diva demo slots · dance floor',
   },
 ];
 
