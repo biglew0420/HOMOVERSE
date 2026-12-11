@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { Suspense, useRef } from 'react';
+import { RiggedMan, type ManMotion } from './RiggedMan';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { DoubleSide, type Group } from 'three';
@@ -21,6 +22,9 @@ export function Avatar({
   showLabel = true,
   memberBadge = false,
   tagColor,
+  rigged = false,
+  motion = 'idle',
+  physical = false,
 }: {
   x: number;
   z: number;
@@ -31,7 +35,12 @@ export function Avatar({
   showLabel?: boolean;
   memberBadge?: boolean;
   tagColor?: string;
+  rigged?: boolean;
+  motion?: ManMotion;
+  physical?: boolean;
 }) {
+  const speed = useRef(0);
+  const lastPos = useRef<{ x: number; z: number } | null>(null);
   const group = useRef<Group>(null);
   const legL = useRef<Group>(null);
   const legR = useRef<Group>(null);
@@ -44,10 +53,14 @@ export function Avatar({
   const metal = armor ? 0.9 : 0.08;
   const rough = armor ? 0.25 : 0.62;
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const body = group.current;
     if (!body) return;
     if (sim) {
+      const lp = lastPos.current;
+      const dt = Math.max(1e-3, delta);
+      if (lp) speed.current = speed.current * 0.8 + (Math.hypot(sim.current.x - lp.x, sim.current.z - lp.z) / dt) * 0.2;
+      lastPos.current = { x: sim.current.x, z: sim.current.z };
       const moving = Math.hypot(moveInput.x, moveInput.z) > 0.08;
       const breathe = Math.sin(state.clock.elapsedTime * 1.7) * 0.015;
       const swing = moving ? Math.sin(state.clock.elapsedTime * 8) : 0;
@@ -64,6 +77,14 @@ export function Avatar({
 
   return (
     <group ref={group} position={[x, 0, z]} userData={{ camIgnore: true }}>
+      {rigged ? (
+        <Suspense fallback={null}>
+          <group>
+            <RiggedMan style={style} speedRef={sim ? speed : undefined} motion={motion} physical={physical} />
+          </group>
+        </Suspense>
+      ) : (
+        <>
       <group ref={legL} position={[-0.09, 0.82, 0]}>
         <mesh position={[0, -0.34, 0]} castShadow receiveShadow>
           <capsuleGeometry args={[0.072, 0.5, 6, 12]} />
@@ -196,6 +217,8 @@ export function Avatar({
         <sphereGeometry args={[0.035, 12, 10]} />
         <meshBasicMaterial color={tagColor ?? STATUS[status]} />
       </mesh>
+        </>
+      )}
       {showLabel && name && <Html position={[0, 1.98, 0]} center zIndexRange={[2, 0]} style={{ fontSize: 11, whiteSpace: 'nowrap', color: '#f6edd6', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>{name}</Html>}
     </group>
   );

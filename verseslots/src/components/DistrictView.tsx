@@ -232,7 +232,7 @@ export function DistrictView({
       })}
       <Dust on={quality.dust} />
       <SkyParallax on={!quality.env} />
-      <NpcFigures district={district} player={player} rank={rank} />
+      <NpcFigures district={district} player={player} rank={rank} rigged={quality.id !== 'low'} />
       <Text position={[0, 0.08, 2.4]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.28} color={theme.gold} anchorX="center">
         HOUSE OF HOMO
       </Text>

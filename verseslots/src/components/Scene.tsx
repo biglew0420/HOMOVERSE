@@ -249,7 +249,7 @@ function IdleThought({ sim, locked }: { sim: React.MutableRefObject<Sim>; locked
     }
     if (!show && now - lastMove.current > 5000) setShow(true);
   });
-  return <GuestThought visible={show && !locked} x={sim.current.x} z={sim.current.z} />;
+  return <GuestThought visible={(typeof window === "undefined" || window.innerWidth > 600) && show && !locked} x={sim.current.x} z={sim.current.z} />;
 }
 
 function remoteStyle(color: string) {
@@ -333,7 +333,7 @@ export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav,
       <Mover setMe={setMe} sim={sim} district={district} locked={locked} nav={nav} onArrived={onArrived} />
       <FollowCam sim={sim} />
       <IdleThought sim={sim} locked={locked} />
-      <Avatar sim={sim} x={me.x} z={me.z} style={avatar} name={displayName} status={me.status} showLabel={Boolean(displayName)} memberBadge={memberBadge} tagColor={tagColor} />
+      <Avatar sim={sim} x={me.x} z={me.z} style={avatar} name={displayName} status={me.status} showLabel={Boolean(displayName)} memberBadge={memberBadge} tagColor={tagColor} rigged physical={quality.physicalMaterials} />
       {others.map((other) => (
         <Avatar key={other.id} x={other.x} z={other.z} style={remoteStyle(other.color)} name={other.name} status={other.status} />
       ))}

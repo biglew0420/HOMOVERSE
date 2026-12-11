@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { RiggedMan } from './RiggedMan';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
 import type { District } from '../lib/district';
@@ -116,10 +118,12 @@ export function NpcFigures({
   district,
   player,
   rank,
+  rigged = false,
 }: {
   district: District;
   player: { x: number; z: number };
   rank: HomovRankId;
+  rigged?: boolean;
 }) {
   const golden = district.storefronts.find((s) => s.id === GOLDEN_HOUR_ID);
   const tailor = district.storefronts.find((s) => s.id === 'tailor');
@@ -153,15 +157,15 @@ export function NpcFigures({
   return (
     <group>
       <group position={laurentPos} rotation={[0, laurentRot, 0]}>
-        <Figure position={[0, 0, 0]} rotationY={0} jacket={theme.ink} pants={theme.ink} pin />
+        {rigged ? <Suspense fallback={<Figure position={[0, 0, 0]} rotationY={0} jacket={theme.ink} pants={theme.ink} pin />}><RiggedMan style={{ skin: 2, hair: 'short', hairColor: 0, outfit: 'suit' }} motion="talk" /></Suspense> : <Figure position={[0, 0, 0]} rotationY={0} jacket={theme.ink} pants={theme.ink} pin />}
         {nearL && <Bubble text={shownLaurent} name={NPC_META.laurent.name} />}
       </group>
       <group position={julesPos}>
-        <Figure position={[0, 0, 0]} rotationY={julesRot} jacket={theme.ivory} pants={theme.charcoal} apron />
+        {rigged ? <group rotation-y={julesRot}><Suspense fallback={null}><RiggedMan style={{ skin: 1, hair: 'short', hairColor: 2, outfit: 'ivory' }} motion="idle" /></Suspense></group> : <Figure position={[0, 0, 0]} rotationY={julesRot} jacket={theme.ivory} pants={theme.charcoal} apron />}
         {nearJ && <Bubble text={julesLine} name={NPC_META.jules.name} />}
       </group>
       <group position={wesPos} rotation={[0, BENCH.rotY, 0]}>
-        <Figure position={[0, 0, 0]} rotationY={0} jacket="#2a2430" pants="#1a1814" sitting />
+        {rigged ? <Suspense fallback={null}><group position={[0, 0.05, -0.12]}><RiggedMan style={{ skin: 3, hair: 'none', hairColor: 0, outfit: 'leather' }} motion="sit" /></group></Suspense> : <Figure position={[0, 0, 0]} rotationY={0} jacket="#2a2430" pants="#1a1814" sitting />}
         {nearW && <Bubble text={wesLine} name={NPC_META.wes.name} />}
       </group>
     </group>
