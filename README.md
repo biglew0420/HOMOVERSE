@@ -7,3 +7,7 @@ cd verseslots && npm install && npm test && npm run dev
 ```
 
 A world where the House of HOMO has a door you can walk through.
+
+## Project log
+
+- Dec 14, 2026 — Shop: HOMO Boutique — https://homo-boutique-shop.fourthwall.com/
