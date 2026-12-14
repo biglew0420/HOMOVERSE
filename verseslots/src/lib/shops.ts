@@ -16,6 +16,9 @@ export type ShopDef = {
   searchHint: string;
 };
 
+/** Real merch store. Replaces the former homoGAP Fourthwall shop. */
+export const HOMO_BOUTIQUE_URL = 'https://homo-boutique-shop.fourthwall.com/';
+
 /** Canon shops of the ring. Golden Hour and Rainbow Arcade hold the demo slots. No token shop. */
 export const SHOPS: ShopDef[] = [
   {
@@ -64,14 +67,14 @@ export const SHOPS: ShopDef[] = [
   },
   {
     id: 'homogap',
-    name: 'homoGAP',
+    name: 'HOMO Boutique',
     kind: 'merch',
     enterable: true,
     playable: false,
     material: 'brick',
     signColor: theme.goldTrim,
     awningColor: theme.icyPink,
-    href: 'https://homogap-shop.fourthwall.com',
+    href: HOMO_BOUTIQUE_URL,
     searchHint: 'House merch · opens the real shop',
   },
   {
@@ -110,7 +113,6 @@ export const SHOPS: ShopDef[] = [
 ];
 
 export const GOLDEN_HOUR_ID = 'golden';
-export const HOMOGAP_SHOP_URL = 'https://homogap-shop.fourthwall.com';
 
 /** Slot-machine identities accepted in multiplayer win events. Demo credits only. */
 export const BUILDINGS = SHOPS.filter((shop) => shop.playable).map((shop) => ({

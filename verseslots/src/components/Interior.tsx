@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { NPC_LINES, NPC_META } from '../lib/npcLines';
-import { HOMOGAP_SHOP_URL } from '../lib/shops';
+import { HOMO_BOUTIQUE_URL } from '../lib/shops';
 import { theme } from '../lib/theme';
 import { HOMOV_CONFIG, type HomovRankId } from '../lib/homov';
 import { demoAudio } from '../lib/audio';
@@ -171,7 +171,7 @@ export function Interior({
           {shopId === 'lamp-arcade' && <Action testid="open-dance-floor" onClick={onDance}>Dance floor</Action>}
           {(shopId === 'ivory-row' || shopId === 'tailor') && <Action testid="open-dress-up" onClick={onDressUp}>Try on outfits</Action>}
           {shopId === 'members' && <Action testid="play-homo-bingo" onClick={onPlayBingo}>Play Homo Bingo</Action>}
-          {shopId === 'homogap' && <Action testid="homogap-shop-link" href={HOMOGAP_SHOP_URL}>Shop homoGAP (opens in a new tab)</Action>}
+          {shopId === 'homogap' && <Action testid="homogap-shop-link" href={HOMO_BOUTIQUE_URL}>Shop HOMO Boutique (opens in a new tab)</Action>}
         </div>
         {member && shopId === 'golden' && (
           <p style={{ position: 'relative', margin: 0, fontSize: 13, color: theme.gold }}>HOMO Member · {rank}</p>

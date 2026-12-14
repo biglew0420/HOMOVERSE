@@ -25,7 +25,7 @@ export const NPC_LINES: Record<NpcId, string[]> = {
     'Stand there. The mirror is being kind tonight.',
     "Black is the jacket. Gold is the point. That blush in the window is just the hour.",
     "If it doesn't feel like you, we don't leave with it.",
-    'homoGAP is next door when you want the house mark on something you can actually wear.',
+    'HOMO Boutique is next door when you want the house mark on something you can actually wear.',
     "Easy — it's a fitting, not a trial.",
     'Some things are worth unlocking. A gold key, a better shoulder. That’s the list.',
     'Your guy can sit. You can turn. I’ll watch the break.',
