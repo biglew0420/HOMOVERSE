@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Scene, type NavGoal, type Other } from './components/Scene';
 import { TouchJoystick } from './components/TouchJoystick';
 import { LookPad } from './components/LookPad';
 import { Hud, useLandscape } from './components/Hud';
 import { Interior, MembersBooth, FadeVeil } from './components/Interior';
 import { Bingo } from './components/Bingo';
+import { LegalChrome } from './components/casino/LegalChrome';
+const CasinoFloor = lazy(() => import('./components/casino/CasinoFloor').then((mod) => ({ default: mod.CasinoFloor })));
+import { SweepProvider, useSweep } from './components/casino/SweepProvider';
 import { ThemedSlot } from './components/ThemedSlot';
 import { DressUp, DanceFloor } from './components/Activities';
 import { machineById } from './lib/themedSlots';
@@ -40,7 +43,7 @@ const randomMe = (): Presence => ({
   status: 'active',
 });
 type Win = SafeWin & { t: number };
-type Activity = null | 'slot' | 'booth' | 'bingo' | 'pride' | 'leather' | 'diva' | 'dress' | 'dance';
+type Activity = null | 'slot' | 'booth' | 'bingo' | 'pride' | 'leather' | 'diva' | 'dress' | 'dance' | 'casino';
 
 function buildingName(id: string) {
   return BUILDINGS.find((b) => b.id === id)?.name ?? id;
@@ -150,6 +153,7 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
   pushWin: (w: SafeWin) => void;
   online: string;
 }) {
+  const sweep = useSweep();
   const boot = useRef(readDemoState(typeof localStorage === 'undefined' ? null : localStorage)).current;
   const geo = useGeolocation();
   const landscape = useLandscape();
@@ -262,6 +266,7 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
     closeAll();
     setDisplayName(fresh.displayName);
     setMe({ x: SPAWN.x, z: SPAWN.z, status: 'active', name: randomMe().name });
+    sweep.reset();
   };
 
   const chooseLayout = (key: LayoutKey) => {
@@ -360,6 +365,7 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
           onPlayThemed={(id) => setActivity(id)}
           onDressUp={() => setActivity('dress')}
           onDance={() => setActivity('dance')}
+          onCasino={() => setActivity('casino')}
         />
       )}
       {activity === 'booth' && <MembersBooth rank={rank} onExit={() => setActivity(null)} />}
@@ -386,6 +392,11 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
       )}
       {activity === 'dress' && <DressUp avatar={avatar} onAvatar={setAvatar} onClose={() => setActivity(null)} />}
       {activity === 'dance' && <DanceFloor reducedFx={quality.id === 'low'} onClose={() => setActivity(null)} />}
+      {activity === 'casino' && (
+        <Suspense fallback={<div data-testid="casino-loading" style={{ position: 'fixed', inset: 0, zIndex: 55, background: '#0B0B10', color: '#E0C36A', padding: 48 }}>Opening the floor…</div>}>
+          <CasinoFloor onClose={() => setActivity(null)} />
+        </Suspense>
+      )}
       <FadeVeil on={fading} />
     </>
   );
@@ -414,8 +425,15 @@ function Solo() {
 }
 
 export default function App() {
-  if (!MULTIPLAYER) return <Solo />;
-  return <RoomProvider id="verseslots-mall-1" initialPresence={randomMe()}><Multiplayer /></RoomProvider>;
+  const game = !MULTIPLAYER
+    ? <Solo />
+    : <RoomProvider id="verseslots-mall-1" initialPresence={randomMe()}><Multiplayer /></RoomProvider>;
+  return (
+    <SweepProvider>
+      {game}
+      <LegalChrome />
+    </SweepProvider>
+  );
 }
 
 export { DEMO_STORAGE_KEY, STARTING_CREDITS };

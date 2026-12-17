@@ -2,7 +2,9 @@
 
 Local (and preview) build of an open-air dusk promenade for HOMOVERSE: a ring of inward-facing shops around a plaza, a black-marble fountain with a gold H monogram, and five enterable interiors. It runs with no account. Location is optional.
 
-> **Demo credits are not HOMO tokens.** They are simulated play money, granted automatically. They have no cash value and cannot be bought, transferred, or redeemed. The only slot is **Golden Hour**, inside the Golden Hour Lounge. Odds are a placeholder, not certified math.
+> **Demo credits are not HOMO tokens.** They are simulated play money, granted automatically. They have no cash value and cannot be bought, transferred, or redeemed. The Golden Hour and arcade cabinets still use those demo credits. Odds are a placeholder, not certified math.
+
+> **The Vault** is a separate demo floor on the ring (search Vault, then Jump). It uses Gold Coins and Sweeps Coins stored in this browser. They are not prizes, they do not convert into each other or into HOMO, and the staking bonus is off. A banner on every screen says the demo pays nothing. Details: `docs/sweepstakes/ARCHITECTURE.md`.
 
 > **HOMOV membership is read-only.** The optional wallet / paste-address check reads `balanceOf` for HomoVERSE (HOMOV) on Base (`0x1C9819c04C6d8Af322aAd71F56ABF51690173136`) from public RPCs. The app never sends a transaction, never requests an approval, and never moves tokens. A client-side balance at or above 1 HOMOV can unlock a cosmetic **HOMO Member** badge and the Members' Booth inside the lounge. This is not server-enforced. **Read-only. We never move your tokens.** HOMO is a membership emblem, not a financial product, and this check promises no value, yield, or prize.
 
