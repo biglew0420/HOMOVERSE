@@ -1,0 +1,199 @@
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  SweepSession,
+  journalTotals,
+  type AmoeRequest,
+  type BetRecord,
+  type Currency,
+  type GeoSignals,
+  type RedemptionStatus,
+  type SessionSnapshot,
+} from '@sweep';
+import { defaultConfig } from '@sweep';
+import { browserFill } from '../../lib/sweepstakes/mockWallet';
+import { clearIdb, clearLocal, loadBest, persist, type Envelope } from '../../lib/sweepstakes/storage';
+
+type RunResult = BetRecord | AmoeRequest | { detail?: string } | { revealed: number[] } | { status: string } | null;
+
+type SweepApi = {
+  snap: SessionSnapshot | null;
+  notice: string | null;
+  detail: string | null;
+  ready: boolean;
+  setCurrency: (currency: Currency) => void;
+  setDob: (dob: string) => void;
+  setGeo: (geo: GeoSignals) => void;
+  setClientSeed: (seed: string) => void;
+  rotateSeed: () => void;
+  claimDaily: () => void;
+  claimGiveaway: () => void;
+  claimLeaderboard: () => void;
+  claimContest: () => void;
+  mockCheckout: (packageId: string) => void;
+  requestAmoe: (packageId: string) => void;
+  intakeAmoe: (code: string) => void;
+  approveAmoe: (code: string) => void;
+  playDice: (stake: number, target: number) => void;
+  playPlinko: (stake: number, rows: 8 | 12 | 16) => void;
+  playCrash: (stake: number, cashoutAt: number) => void;
+  startMines: (stake: number, mineCount: number) => void;
+  revealMine: (tile: number) => void;
+  cashMines: () => void;
+  submitKyc: () => void;
+  requestRedemption: (amount: number) => void;
+  advanceRedemption: (id: string, to: RedemptionStatus) => void;
+  attemptPayout: (id: string) => void;
+  coolOff: (hours: number) => void;
+  selfExclude: () => void;
+  connectWallet: () => void;
+  disconnectWallet: () => void;
+  mockStake: (whole: string) => void;
+  mockUnstake: (whole: string) => void;
+  setStakingPreview: (enabled: boolean) => void;
+  creditStaking: () => void;
+  reset: () => void;
+};
+
+const SweepContext = createContext<SweepApi | null>(null);
+
+function fresh(): SweepSession {
+  return SweepSession.create('device', defaultConfig(), browserFill);
+}
+
+export function SweepProvider({ children }: { children: ReactNode }) {
+  const sessionRef = useRef<SweepSession | null>(null);
+  const rev = useRef(0);
+  const [snap, setSnap] = useState<SessionSnapshot | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+
+  const commit = (session: SweepSession) => {
+    const totals = journalTotals(session.ledger.entries);
+    const balances = session.balances();
+    if (totals.debit !== totals.credit || balances.gc < 0 || balances.scUnplayed < 0 || balances.scRedeemable < 0) {
+      const replacement = fresh();
+      sessionRef.current = replacement;
+      session = replacement;
+      setNotice('The demo ledger on this device did not balance, so it was reset.');
+    }
+    rev.current += 1;
+    const envelope: Envelope = { rev: rev.current, snap: session.toJSON() };
+    void persist(envelope);
+    setSnap(envelope.snap);
+  };
+
+  useEffect(() => {
+    let cancel = false;
+    void (async () => {
+      const stored = await loadBest();
+      if (cancel) return;
+      let session = fresh();
+      if (stored) {
+        try {
+          const restored = SweepSession.fromJSON(stored.snap);
+          const totals = journalTotals(restored.ledger.entries);
+          const balances = restored.balances();
+          if (totals.debit === totals.credit && balances.gc >= 0 && balances.scUnplayed >= 0 && balances.scRedeemable >= 0) {
+            session = restored;
+            rev.current = stored.rev;
+          }
+        } catch {
+          session = fresh();
+        }
+      }
+      sessionRef.current = session;
+      if (rev.current === 0) {
+        rev.current = 1;
+        void persist({ rev: 1, snap: session.toJSON() });
+      }
+      setSnap(session.toJSON());
+      setReady(true);
+    })();
+    return () => {
+      cancel = true;
+    };
+  }, []);
+
+  const run = (fn: (session: SweepSession) => RunResult | void) => {
+    const session = sessionRef.current;
+    if (!session) return;
+    try {
+      const result = fn(session) ?? null;
+      if (result && typeof result === 'object' && 'detail' in result && typeof result.detail === 'string') setDetail(result.detail);
+      setNotice(null);
+      commit(session);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'That demo action did not go through.');
+    }
+  };
+
+  const key = () => `ui-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+
+  const api: SweepApi = {
+    snap,
+    notice,
+    detail,
+    ready,
+    setCurrency: (currency) => run((session) => session.setCurrency(currency)),
+    setDob: (dob) => run((session) => session.setDob(dob)),
+    setGeo: (geo) => run((session) => session.setGeo(geo)),
+    setClientSeed: (seed) => run((session) => session.setClientSeed(seed)),
+    rotateSeed: () => run((session) => {
+      session.rotateSeed(browserFill);
+      setDetail('Seed rotated. The previous server seed is now visible in the verifier.');
+    }),
+    claimDaily: () => run((session) => session.claimDaily(Date.now())),
+    claimGiveaway: () => run((session) => session.claimGiveaway(Date.now())),
+    claimLeaderboard: () => run((session) => session.claimLeaderboard(Date.now())),
+    claimContest: () => run((session) => session.claimContest(Date.now())),
+    mockCheckout: (packageId) => run((session) => session.mockCheckout(packageId, Date.now())),
+    requestAmoe: (packageId) => run((session) => session.requestAmoe(packageId, Date.now(), browserFill)),
+    intakeAmoe: (code) => run((session) => session.intakeAmoe(code, Date.now())),
+    approveAmoe: (code) => run((session) => session.approveAmoe(code, Date.now())),
+    playDice: (stake, target) => run((session) => session.playDice(stake, { target }, key(), Date.now())),
+    playPlinko: (stake, rows) => run((session) => session.playPlinko(stake, { rows }, key(), Date.now())),
+    playCrash: (stake, cashoutAt) => run((session) => session.playCrash(stake, { cashoutAt }, key(), Date.now())),
+    startMines: (stake, mineCount) => run((session) => session.startMines(stake, { mineCount }, key(), Date.now())),
+    revealMine: (tile) => run((session) => session.revealMine(tile)),
+    cashMines: () => run((session) => session.cashMines()),
+    submitKyc: () => run((session) => session.submitMockKyc(Date.now())),
+    requestRedemption: (amount) => run((session) => session.requestRedemption(amount, Date.now())),
+    advanceRedemption: (id, to) => run((session) => session.advanceRedemption(id, to, Date.now())),
+    attemptPayout: (id) => run((session) => {
+      const result = session.attemptPayout(id, undefined, Date.now());
+      setDetail(result.record.payoutNote);
+      return result.record.payoutNote ? { detail: result.record.payoutNote } : null;
+    }),
+    coolOff: (hours) => run((session) => session.coolOff(hours, Date.now())),
+    selfExclude: () => run((session) => session.selfExclude(Date.now())),
+    connectWallet: () => run((session) => session.connectMockWallet()),
+    disconnectWallet: () => run((session) => session.disconnectMockWallet()),
+    mockStake: (whole) => run((session) => session.mockStake(BigInt(whole || '0'))),
+    mockUnstake: (whole) => run((session) => session.mockUnstake(BigInt(whole || '0'))),
+    setStakingPreview: (enabled) => run((session) => session.setStakingBonusEnabled(enabled)),
+    creditStaking: () => run((session) => {
+      const decision = session.creditStakingBonus(Date.now());
+      setDetail(decision.credited ? 'Demo bonus posted to the unplayed Sweeps Coin balance.' : `Bonus not posted (${decision.reason}).`);
+    }),
+    reset: () => {
+      const session = fresh();
+      sessionRef.current = session;
+      rev.current = 1;
+      clearLocal();
+      void clearIdb();
+      void persist({ rev: 1, snap: session.toJSON() });
+      setSnap(session.toJSON());
+      setNotice(null);
+      setDetail(null);
+    },
+  };
+
+  return <SweepContext.Provider value={api}>{children}</SweepContext.Provider>;
+}
+
+export function useSweep(): SweepApi {
+  const value = useContext(SweepContext);
+  if (!value) throw new Error('Sweep demo is not ready');
+  return value;
+}

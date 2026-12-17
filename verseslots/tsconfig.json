@@ -8,6 +8,10 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@sweep": ["../packages/sweepstakes-core/src/index.ts"]
+    },
     "types": ["vite/client"]
   },
   "include": ["src"],

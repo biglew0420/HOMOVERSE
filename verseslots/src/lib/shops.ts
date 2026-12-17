@@ -1,6 +1,6 @@
 import { theme } from './theme';
 
-export type ShopKind = 'lounge' | 'tailor' | 'cafe' | 'members' | 'merch' | 'facade';
+export type ShopKind = 'lounge' | 'tailor' | 'cafe' | 'members' | 'merch' | 'facade' | 'casino';
 export type ShopMaterial = 'brick' | 'stone' | 'stucco';
 
 export type ShopDef = {
@@ -109,6 +109,17 @@ export const SHOPS: ShopDef[] = [
     signColor: theme.goldTrim,
     awningColor: theme.coolRose,
     searchHint: 'Pride, Leather & Gold, Drag Diva demo slots · dance floor',
+  },
+  {
+    id: 'vault',
+    name: 'The Vault',
+    kind: 'casino',
+    enterable: true,
+    playable: false,
+    material: 'stone',
+    signColor: theme.goldTrim,
+    awningColor: theme.mauve,
+    searchHint: 'Demo floor · Dice, Mines, Plinko, Crash',
   },
 ];
 

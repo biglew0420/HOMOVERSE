@@ -99,7 +99,7 @@ export function tryMove(x: number, z: number, dx: number, dz: number, fountain: 
   return { x: nx, z: nz };
 }
 
-const PAD_COUNT = 8;
+const PAD_COUNT = SHOPS.length;
 const INSET = 2.9;
 
 function padPose(index: number) {

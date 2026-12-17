@@ -66,7 +66,7 @@ export function TouchJoystick({ disabled = false, size = 112 }: { disabled?: boo
       style={{
         position: 'fixed',
         left: 'max(12px, env(safe-area-inset-left))',
-        bottom: 'max(12px, env(safe-area-inset-bottom))',
+        bottom: 'max(48px, calc(env(safe-area-inset-bottom) + 36px))',
         width: size,
         height: size,
         opacity: disabled ? 0.35 : 1,

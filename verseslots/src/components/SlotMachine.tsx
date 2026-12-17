@@ -85,7 +85,7 @@ export function SlotMachine({ name, credits, epoch, onSpend, onPayout, onClose }
           display: grid;
           grid-template-areas: "top" "brand" "pay" "reels" "feature" "result" "spin" "rules" "sample";
           grid-template-rows: auto auto auto minmax(140px, 1fr) auto auto auto auto auto;
-          gap: 8px; padding: max(8px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+          gap: 8px; padding: max(32px, env(safe-area-inset-top)) 12px max(44px, env(safe-area-inset-bottom));
           background:
             radial-gradient(120% 90% at 50% 42%, transparent 46%, rgba(0,0,0,.55) 100%),
             linear-gradient(102deg, transparent 0 28%, rgba(255,236,200,.07) 46%, transparent 62%),

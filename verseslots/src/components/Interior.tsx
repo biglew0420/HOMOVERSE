@@ -89,6 +89,7 @@ export function Interior({
   onPlayThemed,
   onDressUp,
   onDance,
+  onCasino,
 }: {
   shopId: string;
   shopName: string;
@@ -101,6 +102,7 @@ export function Interior({
   onPlayThemed: (id: 'pride' | 'leather' | 'diva') => void;
   onDressUp: () => void;
   onDance: () => void;
+  onCasino: () => void;
 }) {
   const copy: Record<string, { mood: string; detail: string; floor: string }> = {
     golden: {
@@ -138,6 +140,11 @@ export function Interior({
       detail: 'The shop does not sell tokens. It points to the real house store.',
       floor: '#16120f',
     },
+    vault: {
+      mood: 'Black marble, a gold rail, and a room that keeps its own hours.',
+      detail: 'A demo floor. Gold Coins and Sweeps Coins stay apart. No purchase necessary.',
+      floor: '#100e14',
+    },
   };
   const roomCopy = copy[shopId] ?? copy.golden;
   return (
@@ -172,6 +179,7 @@ export function Interior({
           {(shopId === 'ivory-row' || shopId === 'tailor') && <Action testid="open-dress-up" onClick={onDressUp}>Try on outfits</Action>}
           {shopId === 'members' && <Action testid="play-homo-bingo" onClick={onPlayBingo}>Play Homo Bingo</Action>}
           {shopId === 'homogap' && <Action testid="homogap-shop-link" href={HOMO_BOUTIQUE_URL}>Shop HOMO Boutique (opens in a new tab)</Action>}
+          {shopId === 'vault' && <Action testid="enter-vault" onClick={onCasino}>Enter the floor</Action>}
         </div>
         {member && shopId === 'golden' && (
           <p style={{ position: 'relative', margin: 0, fontSize: 13, color: theme.gold }}>HOMO Member · {rank}</p>

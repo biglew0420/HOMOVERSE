@@ -10,6 +10,7 @@ import { demoAudio } from '../lib/audio';
 import type { HomovState } from '../hooks/useHomov';
 import { setAccent, useAccent } from '../lib/luxe';
 import { QUALITY_IDS, type QualityId, type QualitySettings } from '../lib/quality';
+import { CurrencyBar } from './casino/CurrencyBar';
 
 export function useLandscape() {
   const [on, setOn] = useState(() => window.innerWidth > window.innerHeight);
@@ -128,7 +129,7 @@ export function Hud(props: Props) {
     right: 0,
     zIndex: 30,
     pointerEvents: 'none',
-    padding: 'max(6px, env(safe-area-inset-top)) 8px 6px',
+    padding: 'max(28px, calc(env(safe-area-inset-top) + 22px)) 8px 6px',
     background: `linear-gradient(${theme.black}e6, ${theme.black}99 70%, transparent)`,
     color: theme.ivory,
     fontSize: 12,
@@ -187,6 +188,9 @@ export function Hud(props: Props) {
               onClick={() => { setMenuOpen((o) => !o); demoAudio.click(); }}
             >{menuOpen ? '✕' : '☰'}</button>
           </span>
+        </div>
+        <div style={{ marginTop: 4 }}>
+          <CurrencyBar />
         </div>
         <div data-testid="disclaimer" style={{ color: theme.ivory, opacity: 0.78, fontSize: 9.5, lineHeight: 1.25, marginTop: 2 }}>
           Demo credits are not HOMO tokens. No cash value, no prizes, no cashout. Not purchasable, transferable, or redeemable.
@@ -298,7 +302,7 @@ export function Hud(props: Props) {
             position: 'fixed',
             zIndex: 34,
             right: 12,
-            bottom: landscape ? 16 : 150,
+            bottom: landscape ? 56 : 150,
             maxWidth: '58vw',
             pointerEvents: 'auto',
             ...button,
