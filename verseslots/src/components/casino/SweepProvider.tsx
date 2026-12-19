@@ -75,7 +75,7 @@ export function SweepProvider({ children }: { children: ReactNode }) {
       const replacement = fresh();
       sessionRef.current = replacement;
       session = replacement;
-      setNotice('The demo ledger on this device did not balance, so it was reset.');
+      setNotice('The house ledger on this device did not balance, so it was reset.');
     }
     rev.current += 1;
     const envelope: Envelope = { rev: rev.current, snap: session.toJSON() };
@@ -124,7 +124,7 @@ export function SweepProvider({ children }: { children: ReactNode }) {
       setNotice(null);
       commit(session);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'That demo action did not go through.');
+      setNotice(error instanceof Error ? error.message : 'That action did not go through.');
     }
   };
 
@@ -174,7 +174,7 @@ export function SweepProvider({ children }: { children: ReactNode }) {
     setStakingPreview: (enabled) => run((session) => session.setStakingBonusEnabled(enabled)),
     creditStaking: () => run((session) => {
       const decision = session.creditStakingBonus(Date.now());
-      setDetail(decision.credited ? 'Demo bonus posted to the unplayed Sweeps Coin balance.' : `Bonus not posted (${decision.reason}).`);
+      setDetail(decision.credited ? 'Bonus posted to the unplayed Sweeps Coin balance.' : `Bonus not posted (${decision.reason}).`);
     }),
     reset: () => {
       const session = fresh();
@@ -194,6 +194,6 @@ export function SweepProvider({ children }: { children: ReactNode }) {
 
 export function useSweep(): SweepApi {
   const value = useContext(SweepContext);
-  if (!value) throw new Error('Sweep demo is not ready');
+  if (!value) throw new Error('The Vault is not ready');
   return value;
 }

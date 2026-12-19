@@ -1,4 +1,4 @@
-export { DEMO_BANNER, DEMO_PAYOUT_STOP, HOMO_TOKEN, NPP_DISCLAIMER, defaultConfig, effectiveStakingCap, formatGc, formatSc, freePathWeeklySc, maxPackageBonus, weekKey } from './config';
+export { DEMO_BANNER, DEMO_PAYOUT_STOP, HOUSE_BANNER, PAYOUT_HOLD_NOTE, HOMO_TOKEN, NPP_DISCLAIMER, defaultConfig, effectiveStakingCap, formatGc, formatSc, freePathWeeklySc, maxPackageBonus, weekKey } from './config';
 export type { Currency, PackageDef, SweepConfig } from './config';
 export { hmacSha256Hex, sha256Hex } from './hash';
 export { crashPoint, diceOutcome, minePositions, minesMultiplier, plinkoExpectedReturn, plinkoMultipliers, resolveCrash, resolveDice, resolvePlinko } from './games';

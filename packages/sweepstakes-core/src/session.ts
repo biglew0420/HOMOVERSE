@@ -1,4 +1,4 @@
-import { DEMO_PAYOUT_STOP, weekKey, type Currency, type SweepConfig } from './config';
+import { PAYOUT_HOLD_NOTE, weekKey, type Currency, type SweepConfig } from './config';
 import { minePositions, minesMultiplier, payoutUnits, resolveCrash, resolveDice, resolvePlinko, type CrashParams, type DiceParams, type MinesParams, type PlinkoParams } from './games';
 import { HOUSE, Ledger, loadLedger, splitScStake, userBalances, type JournalEntry } from './ledger';
 import { applyScPlaythrough, openLot, type PlaythroughLot } from './playthrough';
@@ -227,7 +227,7 @@ export class SweepSession {
 
   submitMockKyc(now = Date.now()) {
     this.assertGate(now);
-    this.profile.kyc = 'approved';
+    this.profile.kyc = 'pending';
   }
 
   coolOff(hours: number, now = Date.now()) {
@@ -252,14 +252,14 @@ export class SweepSession {
   }
 
   mockStake(whole: bigint) {
-    if (!this.profile.mockConnected) throw new SweepError('wallet', 'Connect the mock wallet first. Nothing is sent on chain.');
+    if (!this.profile.mockConnected) throw new SweepError('wallet', 'Connect a local wallet first. Nothing is sent on chain.');
     if (whole < 0n) throw new SweepError('stake', 'Stake cannot be negative.');
     this.profile.mockStaked = whole.toString();
   }
 
   mockUnstake(whole: bigint) {
     const current = BigInt(this.profile.mockStaked || '0');
-    if (whole <= 0n || whole > current) throw new SweepError('stake', 'That is more than the mock staked balance.');
+    if (whole <= 0n || whole > current) throw new SweepError('stake', 'That is more than the local staked balance.');
     this.profile.mockStaked = (current - whole).toString();
   }
 
@@ -282,21 +282,21 @@ export class SweepSession {
 
   claimGiveaway(now = Date.now()) {
     this.assertGate(now);
-    this.assertCooldown(this.profile.lastGiveawayAt, now, 'The demo giveaway was already claimed in this window.');
+    this.assertCooldown(this.profile.lastGiveawayAt, now, 'This giveaway was already claimed in this window.');
     this.grantGc('giveaway', this.config.gcGiveaway, `giveaway:${this.userId}:${now}`, now);
     this.profile.lastGiveawayAt = now;
   }
 
   claimLeaderboard(now = Date.now()) {
     this.assertGate(now);
-    this.assertCooldown(this.profile.lastLeaderboardAt, now, 'The demo leaderboard grant was already claimed in this window.');
+    this.assertCooldown(this.profile.lastLeaderboardAt, now, 'This leaderboard grant was already claimed in this window.');
     this.grantGc('leaderboard', this.config.gcLeaderboard, `leaderboard:${this.userId}:${now}`, now);
     this.profile.lastLeaderboardAt = now;
   }
 
   claimContest(now = Date.now()) {
     this.assertGate(now);
-    this.assertCooldown(this.profile.lastContestAt, now, 'The demo contest grant was already claimed in this window.');
+    this.assertCooldown(this.profile.lastContestAt, now, 'This contest grant was already claimed in this window.');
     this.grantSc('contest', this.config.scContest, `contest:${this.userId}:${now}`, now);
     this.profile.lastContestAt = now;
   }
@@ -304,7 +304,7 @@ export class SweepSession {
   mockCheckout(packageId: string, now = Date.now()) {
     this.assertGate(now);
     const pkg = this.packageById(packageId);
-    this.assertCooldown(this.profile.lastPackageAt[packageId] ?? null, now, 'That mock stack was already checked out in this 24-hour window. No charge is ever made.');
+    this.assertCooldown(this.profile.lastPackageAt[packageId] ?? null, now, 'That house stack was already claimed in this 24-hour window. No charge is ever made.');
     const key = `package:${this.userId}:${packageId}:${now}`;
     this.grantGc('gc_package', pkg.gc, key, now);
     this.grantSc('package_bonus', pkg.bonusSc, `${key}:bonus`, now);
@@ -436,13 +436,13 @@ export class SweepSession {
 
   requestRedemption(amount: number, now = Date.now(), registry?: Map<string, Set<string>>) {
     this.assertGate(now);
-    if (this.profile.kyc !== 'approved') throw new SweepError('kyc', 'A mock identity check is required before the first redemption request.');
-    if (!Number.isInteger(amount) || amount < this.config.redemptionMinSc) throw new SweepError('min', 'That amount is under the demo minimum.');
-    if (amount > this.config.redemptionMaxSc) throw new SweepError('max', 'That amount is over the demo per-request cap.');
+    if (this.profile.kyc !== 'approved') throw new SweepError('kyc', 'Identity review is required before the first redemption request.');
+    if (!Number.isInteger(amount) || amount < this.config.redemptionMinSc) throw new SweepError('min', 'That amount is under the house minimum.');
+    if (amount > this.config.redemptionMaxSc) throw new SweepError('max', 'That amount is over the per-request cap.');
     const openWeek = this.redemptions
       .filter((item) => item.status !== 'REJECTED' && now - item.createdAt < 7 * 24 * 60 * 60 * 1000)
       .reduce((sum, item) => sum + item.amount, 0);
-    if (openWeek + amount > this.config.redemptionWeeklyCap) throw new SweepError('cap', 'That request would pass the demo weekly cap.');
+    if (openWeek + amount > this.config.redemptionWeeklyCap) throw new SweepError('cap', 'That request would pass the weekly cap.');
     if (this.balances().scRedeemable < amount) throw new SweepError('insufficient', 'Redeemable Sweeps Coins are short of that amount.');
     const id = `redeem-${this.userId}-${now}`;
     this.post({
@@ -482,7 +482,7 @@ export class SweepSession {
     record.updatedAt = now;
     const result = port.send({ redemptionId: record.id, userId: this.userId, amount: record.amount });
     if (!result.ok) {
-      record.payoutNote = DEMO_PAYOUT_STOP;
+      record.payoutNote = PAYOUT_HOLD_NOTE;
       return { record, result };
     }
     assertTransition(record.status, 'COMPLETED');
@@ -498,7 +498,7 @@ export class SweepSession {
       ],
     });
     record.status = 'COMPLETED';
-    record.payoutNote = 'Booked by a test adapter. No demo payout leaves this process.';
+    record.payoutNote = 'Booked by a test adapter. No cash payout leaves this process.';
     return { record, result };
   }
 
@@ -545,7 +545,7 @@ export class SweepSession {
     const balances = this.balances();
     const available = currency === 'GC' ? balances.gc : balances.scUnplayed + balances.scRedeemable;
     if (!Number.isInteger(stake) || stake <= 0) throw new SweepError('stake', 'Stake must be a positive whole number.');
-    if (stake > available) throw new SweepError('insufficient', 'Not enough demo coins for that stake.');
+    if (stake > available) throw new SweepError('insufficient', 'Not enough coins for that stake.');
     const floats = drawFloats(this.fair, floatCount);
     const resolved = resolve(floats);
     const nonce = this.fair.nonce;
@@ -722,9 +722,9 @@ export class SweepSession {
     const play = canPlayNow({ now, coolOffUntil: this.profile.coolOffUntil, selfExcludeUntil: this.profile.selfExcludeUntil });
     if (!play.ok) throw new SweepError(play.reason, play.reason === 'excluded' ? 'Self-exclusion is still active on this device.' : 'A cool-off period is still active on this device.');
     const geo = evaluateGeofence(this.profile.geo, this.config);
-    if (!geo.allowed) throw new SweepError('geofence', `Play is closed for this demo location (${geo.reasons.join(', ')}).`);
+    if (!geo.allowed) throw new SweepError('geofence', `Play is closed for this location (${geo.reasons.join(', ')}).`);
     if (!ageAllowed(this.profile.dob, this.profile.geo.ipRegion, now, this.config.minAge, this.config.age21Regions)) {
-      throw new SweepError('age', 'Confirm an eligible date of birth before using the demo floor.');
+      throw new SweepError('age', 'Confirm an eligible date of birth before using the floor.');
     }
   }
 }

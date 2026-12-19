@@ -25,7 +25,7 @@ export function SlotMachine({ name, credits, epoch, onSpend, onPayout, onClose }
 }) {
   const [reels, setReels] = useState<[SymbolId, SymbolId, SymbolId]>(['hmark', 'crown', 'diamond']);
   const [spinning, setSpinning] = useState(false);
-  const [result, setResult] = useState('Press spin. Stake is 1 demo credit.');
+  const [result, setResult] = useState('Press spin. Stake is 1 house credit.');
   const [feature, setFeature] = useState<'off' | 'sample' | 'live'>('off');
   const [reduced, setReduced] = useState(prefersReducedMotion);
   const epochRef = useRef(epoch);
@@ -47,7 +47,7 @@ export function SlotMachine({ name, credits, epoch, onSpend, onPayout, onClose }
       setResult(`Sample only. Balance unchanged. ${resolved.detail}`);
       return;
     }
-    setResult(resolved.amount > 0 ? `Demo win +${resolved.amount} demo credits. ${resolved.detail}` : 'No win');
+    setResult(resolved.amount > 0 ? `House win +${resolved.amount} house credits. ${resolved.detail}` : 'No win');
     if (resolved.amount > 0) onPayout(resolved.amount);
   };
 
@@ -85,7 +85,7 @@ export function SlotMachine({ name, credits, epoch, onSpend, onPayout, onClose }
           display: grid;
           grid-template-areas: "top" "brand" "pay" "reels" "feature" "result" "spin" "rules" "sample";
           grid-template-rows: auto auto auto minmax(140px, 1fr) auto auto auto auto auto;
-          gap: 8px; padding: max(32px, env(safe-area-inset-top)) 12px max(44px, env(safe-area-inset-bottom));
+          gap: 8px; padding: max(40px, calc(env(safe-area-inset-top) + 32px)) 12px max(52px, calc(env(safe-area-inset-bottom) + 36px));
           background:
             radial-gradient(120% 90% at 50% 42%, transparent 46%, rgba(0,0,0,.55) 100%),
             linear-gradient(102deg, transparent 0 28%, rgba(255,236,200,.07) 46%, transparent 62%),
@@ -233,14 +233,14 @@ export function SlotMachine({ name, credits, epoch, onSpend, onPayout, onClose }
       `}</style>
       <div className="topbar">
         <button type="button" className="ghost" data-testid="close-slot" onClick={onClose}>Back to the lounge</button>
-        <span data-testid="credits">DEMO CREDITS: {credits}</span>
+        <span data-testid="credits">HOUSE CREDITS: {credits}</span>
       </div>
       <div className="brandrow">
         <span className="brand">HOMOVERSE</span>
         <span data-testid="slot-design">{DEFAULT_SLOT_DESIGN}</span>
-        <span>Stake {DEMO_STAKE} demo credit</span>
+        <span>Stake {DEMO_STAKE} house credit</span>
       </div>
-      <div className="paytable" data-testid="paytable" aria-label="Demo paytable">
+      <div className="paytable" data-testid="paytable" aria-label="House paytable">
         {PAYTABLE.map((line) => (
           <div key={line.id} className={`panel ${feature !== 'off' && line.id === 'champagne' ? 'active' : ''}`}>
             <i className="sheen" aria-hidden="true" />
@@ -259,7 +259,7 @@ export function SlotMachine({ name, credits, epoch, onSpend, onPayout, onClose }
       <div className="feature-line" aria-live="polite">
         {feature === 'live' && 'Champagne feature ×2 applied to this spin.'}
         {feature === 'sample' && 'Sample feature. The balance did not change.'}
-        {feature === 'off' && 'Demo paytable only. These multipliers are what a spin can pay.'}
+        {feature === 'off' && 'House paytable. These multipliers are what a spin can pay.'}
       </div>
       <div className="result" data-testid="spin-result" role="status">{result}</div>
       <div className="spinwrap">
@@ -270,14 +270,14 @@ export function SlotMachine({ name, credits, epoch, onSpend, onPayout, onClose }
           data-pressed={spinning ? 'true' : 'false'}
           onClick={spin}
           disabled={spinning || credits < DEMO_STAKE}
-          aria-label={credits < DEMO_STAKE ? 'Spin unavailable, no demo credits' : 'Spin one demo credit'}
+          aria-label={credits < DEMO_STAKE ? 'Spin unavailable, no house credits' : 'Spin one house credit'}
         >
           {spinning ? '…' : credits < DEMO_STAKE ? 'Empty' : 'SPIN'}
         </button>
       </div>
       <p className="rules" data-testid="disclaimer">
-        Demo credits are not HOMO tokens. No cash value, no prizes, no cashout. Not purchasable, transferable, or redeemable.
-        {credits < DEMO_STAKE ? ' No demo credits left. Reset the local demo for another free grant.' : ' Odds are a placeholder, not certified math.'}
+        House credits are not HOMO tokens. No cash value, no prizes, no cashout. Not purchasable, transferable, or redeemable.
+        {credits < DEMO_STAKE ? ' No house credits left. Reset this device for another free grant.' : ' Odds are house math, not certified.'}
         <span data-testid="low-balance" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>{credits < DEMO_STAKE ? 'empty' : 'ok'}</span>
       </p>
       <button

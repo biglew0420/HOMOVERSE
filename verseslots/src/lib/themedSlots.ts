@@ -33,7 +33,7 @@ export const THEMED_MACHINES: ThemedMachine[] = [
   {
     id: 'pride',
     name: 'Pride Rainbow Reels',
-    tagline: 'Six stripes, one heart. Free-play demo reels.',
+    tagline: 'Six stripes, one heart. Free-play house reels.',
     palette: { bg: '#120c18', trim: '#D4AF37', glow: '#ff6ec7', text: '#F4EEE2' },
     celebration: 'rainbow',
     symbols: [
@@ -95,7 +95,7 @@ export function resolveThemed(m: ThemedMachine, reels: readonly [string, string,
   const wilds = m.wild ? reels.filter((r) => r === m.wild).length : 0;
   if (m.wild && wilds === 3) {
     const amount = cap(m.triple[m.wild]);
-    return { amount, kind: 'triple', detail: `Three ${label(m, m.wild)}: ${amount} demo credits` };
+    return { amount, kind: 'triple', detail: `Three ${label(m, m.wild)}: ${amount} house credits` };
   }
   const others = reels.filter((r) => r !== m.wild);
   if (others.every((r) => r === others[0])) {
@@ -103,14 +103,14 @@ export function resolveThemed(m: ThemedMachine, reels: readonly [string, string,
     const base = m.triple[sym] ?? 0;
     if (wilds > 0) {
       const amount = cap(base * 2);
-      return { amount, kind: 'wild', detail: `${label(m, sym)} line with wild × 2 = ${amount} demo credits` };
+      return { amount, kind: 'wild', detail: `${label(m, sym)} line with wild × 2 = ${amount} house credits` };
     }
     const amount = cap(base);
-    return { amount, kind: 'triple', detail: `Three ${label(m, sym)}: ${amount} demo credits` };
+    return { amount, kind: 'triple', detail: `Three ${label(m, sym)}: ${amount} house credits` };
   }
   if (m.pair && reels.filter((r) => r === m.pair!.id).length === 2) {
     const amount = cap(m.pair.pays);
-    return { amount, kind: 'pair', detail: `Two ${label(m, m.pair.id)}: ${amount} demo credits` };
+    return { amount, kind: 'pair', detail: `Two ${label(m, m.pair.id)}: ${amount} house credits` };
   }
   return { amount: 0, kind: 'none', detail: 'No win' };
 }

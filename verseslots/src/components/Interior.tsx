@@ -107,7 +107,7 @@ export function Interior({
   const copy: Record<string, { mood: string; detail: string; floor: string }> = {
     golden: {
       mood: 'Black lacquer, gold trim, a cabinet waiting without hurry.',
-      detail: 'Demo credits only. The slot is an amusement, not the point of the house.',
+      detail: 'House credits only. The slot is an amusement, not the point of the house.',
       floor: '#161218',
     },
     tailor: {
@@ -122,7 +122,7 @@ export function Interior({
     },
     members: {
       mood: 'Leather chairs, low gold lamps, mauve velvet, and a table for Homo Bingo.',
-      detail: 'Free play with demo HOMOV daubers. Your real HOMOV is never spent.',
+      detail: 'Free play with house HOMOV daubers. Your real HOMOV is never spent.',
       floor: '#1a1016',
     },
     'ivory-row': {
@@ -132,7 +132,7 @@ export function Interior({
     },
     'lamp-arcade': {
       mood: 'Rainbow Arcade: three cabinets humming under a disco ball, a lit dance floor at the back.',
-      detail: 'Demo credits only. No cash value, no prizes, no cashout. Free play for fun.',
+      detail: 'House credits only. No cash value, no prizes, no cashout. Free play for fun.',
       floor: '#120c18',
     },
     homogap: {
@@ -142,14 +142,14 @@ export function Interior({
     },
     vault: {
       mood: 'Black marble, a gold rail, and a room that keeps its own hours.',
-      detail: 'A demo floor. Gold Coins and Sweeps Coins stay apart. No purchase necessary.',
+      detail: 'Gold Coins for entertainment. Sweeps Coins stay separate. No purchase necessary.',
       floor: '#100e14',
     },
   };
   const roomCopy = copy[shopId] ?? copy.golden;
   return (
     <div style={shell} data-testid="interior" data-shop={shopId}>
-      <div style={{ padding: 'max(8px, env(safe-area-inset-top)) 12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ padding: 'max(36px, calc(env(safe-area-inset-top) + 28px)) 12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <strong style={{ color: theme.gold }}>{shopName}</strong>
         <Action testid="exit-interior" onClick={onExit}>Exit</Action>
       </div>
@@ -193,7 +193,7 @@ export function Interior({
 export function MembersBooth({ rank, onExit }: { rank: HomovRankId; onExit: () => void }) {
   return (
     <div style={shell} data-testid="members-booth">
-      <div style={{ padding: 'max(8px, env(safe-area-inset-top)) 12px 0', display: 'flex', justifyContent: 'space-between' }}>
+      <div style={{ padding: 'max(36px, calc(env(safe-area-inset-top) + 28px)) 12px 0', display: 'flex', justifyContent: 'space-between' }}>
         <strong style={{ color: theme.gold }}>Members' Booth</strong>
         <Action testid="exit-booth" onClick={onExit}>Back to the lounge</Action>
       </div>

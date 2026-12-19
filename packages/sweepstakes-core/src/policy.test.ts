@@ -85,6 +85,9 @@ describe('staking bonus', () => {
     session.setStakingBonusEnabled(true);
     expect(session.creditStakingBonus(NOW).reason).toBe('kyc');
     session.submitMockKyc(NOW);
+    expect(session.profile.kyc).toBe('pending');
+    expect(session.creditStakingBonus(NOW).reason).toBe('kyc');
+    session.profile.kyc = 'approved';
     const credited = session.creditStakingBonus(NOW);
     expect(credited.credited).toBe(true);
     expect(credited.amount).toBeLessThanOrEqual(effectiveStakingCap(session.config));

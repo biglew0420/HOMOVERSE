@@ -42,9 +42,15 @@ export const HOMO_TOKEN = {
 export const NPP_DISCLAIMER =
   'NO PURCHASE NECESSARY to enter or win. A purchase will not increase your chances of winning. Void where prohibited.';
 
-export const DEMO_BANNER = 'DEMO — no real money or prizes';
+export const HOUSE_BANNER = 'HOMOVERSE  ·  SOCIAL PLAY';
 
-export const DEMO_PAYOUT_STOP = 'DEMO ONLY — no real money or prizes';
+export const PAYOUT_HOLD_NOTE = 'This floor does not send a cash payout. Sweeps Coins stay on this device.';
+
+/** @deprecated Use HOUSE_BANNER. Kept so older imports still resolve. */
+export const DEMO_BANNER = HOUSE_BANNER;
+
+/** @deprecated Use PAYOUT_HOLD_NOTE. */
+export const DEMO_PAYOUT_STOP = PAYOUT_HOLD_NOTE;
 
 export function defaultConfig(): SweepConfig {
   return {

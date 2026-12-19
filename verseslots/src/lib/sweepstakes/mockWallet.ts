@@ -4,7 +4,7 @@
  */
 export const MOCK_CONNECTOR = {
   id: 'mock',
-  name: 'Mock wallet',
+  name: 'House wallet',
   chains: [
     { id: 1, name: 'Ethereum', token: '0x98D5C98c4BE04aD321C82Ab2adaA7dcd33E5168b' },
     { id: 8453, name: 'Base', token: '0xb09c1F3bCDc8383f0b4E347346A2157Acd74d411' },

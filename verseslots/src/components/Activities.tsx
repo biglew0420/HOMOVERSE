@@ -4,7 +4,7 @@ import { theme } from '../lib/theme';
 import { demoAudio } from '../lib/audio';
 
 const shell: CSSProperties = {
-  position: 'fixed', inset: 0, zIndex: 60, display: 'flex', flexDirection: 'column', gap: 10, padding: 'max(10px, env(safe-area-inset-top)) 12px 16px',
+  position: 'fixed', inset: 0, zIndex: 60, display: 'flex', flexDirection: 'column', gap: 10, padding: 'max(40px, calc(env(safe-area-inset-top) + 32px)) 12px max(52px, calc(env(safe-area-inset-bottom) + 36px))',
   color: theme.ivory, fontFamily: 'system-ui, sans-serif', overflow: 'auto',
 };
 const btn: CSSProperties = { minHeight: 44, background: theme.charcoal, color: theme.ivory, border: `1px solid ${theme.gold}`, borderRadius: 10, padding: '8px 12px' };
