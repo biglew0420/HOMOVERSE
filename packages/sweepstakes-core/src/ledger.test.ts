@@ -127,6 +127,9 @@ describe('redemption state machine', () => {
     expect(session.balances().scRedeemable).toBeGreaterThanOrEqual(100);
     expect(() => session.requestRedemption(100, NOW)).toThrow(/identity|kyc/i);
     session.submitMockKyc(NOW);
+    expect(session.profile.kyc).toBe('pending');
+    expect(() => session.requestRedemption(100, NOW)).toThrow(/identity|kyc/i);
+    session.profile.kyc = 'approved';
     expect(() => session.requestRedemption(10, NOW)).toThrow(/minimum/i);
     const pending = session.requestRedemption(100, NOW);
     expect(pending.status).toBe('PENDING_REVIEW');
@@ -138,7 +141,7 @@ describe('redemption state machine', () => {
     const stopped = session.attemptPayout(pending.id, demoPayout, NOW);
     expect(stopped.result).toEqual({ ok: false, reason: 'demo_only' });
     expect(stopped.record.status).toBe('PROCESSING_PAYOUT');
-    expect(stopped.record.payoutNote).toBe('DEMO ONLY — no real money or prizes');
+    expect(stopped.record.payoutNote).toBe('This floor does not send a cash payout. Sweeps Coins stay on this device.');
     expect(session.balances().scPayable).toBe(100);
     session.advanceRedemption(pending.id, 'REJECTED', NOW);
     expect(session.balances().scPayable).toBe(0);

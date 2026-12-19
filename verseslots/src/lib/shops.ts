@@ -30,7 +30,7 @@ export const SHOPS: ShopDef[] = [
     material: 'stone',
     signColor: theme.goldTrim,
     awningColor: theme.blush,
-    searchHint: 'Demo slot · Golden Hour',
+    searchHint: 'Golden Hour reels',
   },
   {
     id: 'tailor',
@@ -108,7 +108,7 @@ export const SHOPS: ShopDef[] = [
     material: 'stone',
     signColor: theme.goldTrim,
     awningColor: theme.coolRose,
-    searchHint: 'Pride, Leather & Gold, Drag Diva demo slots · dance floor',
+    searchHint: 'Pride, Leather & Gold, Drag Diva reels · dance floor',
   },
   {
     id: 'vault',
@@ -119,7 +119,7 @@ export const SHOPS: ShopDef[] = [
     material: 'stone',
     signColor: theme.goldTrim,
     awningColor: theme.mauve,
-    searchHint: 'Demo floor · Dice, Mines, Plinko, Crash',
+    searchHint: 'Dice, Mines, Plinko, Crash',
   },
 ];
 
@@ -144,7 +144,7 @@ export function searchShops(query: string): ShopDef[] {
   const q = query.trim().toLowerCase();
   if (!q) return SHOPS;
   return SHOPS.filter((shop) => {
-    const hay = `${shop.name} ${shop.searchHint} ${shop.kind} ${shop.enterable ? 'enter' : ''} ${shop.playable ? 'slot demo golden hour' : ''}`.toLowerCase();
+    const hay = `${shop.name} ${shop.searchHint} ${shop.kind} ${shop.enterable ? 'enter' : ''} ${shop.playable ? 'slot golden hour' : ''}`.toLowerCase();
     return hay.includes(q);
   });
 }

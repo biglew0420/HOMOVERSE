@@ -58,7 +58,7 @@ export const NPC_LINES: Record<NpcId, string[]> = {
     'Do I go to Golden Hour first, or do I pretend I’m not rushing?',
     'Someone in there knows how a jacket should sit.',
     'I could sit. I could wander. I look expensive either way.',
-    'Demo credits, not a story I have to tell at dinner.',
+    'House credits, not a story I have to tell at dinner.',
     'I think I belong here. I’ll walk it once more to be sure.',
   ],
 };

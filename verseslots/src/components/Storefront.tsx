@@ -181,7 +181,7 @@ export function StorefrontMesh({
       </Text>
       {store.id === GOLDEN_HOUR_ID && (
         <Text position={[0, lowerH * 0.7 - 0.15, 0.42]} fontSize={0.11} color={theme.ivory} anchorX="center">
-          DEMO SLOT · GOLDEN HOUR
+          GOLDEN HOUR REELS
         </Text>
       )}
 

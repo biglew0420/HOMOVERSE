@@ -120,7 +120,7 @@ export function useHomov(): HomovState & {
   const proveOwnership = useCallback(async () => {
     const eth = injected();
     if (!eth || !state.address) {
-      setState((s) => ({ ...s, error: 'Connect a wallet first to sign a free proof. Pasted addresses stay a preview.' }));
+      setState((s) => ({ ...s, error: 'Connect a wallet first to sign a free proof. Pasted addresses stay a look-up only.' }));
       return;
     }
     try {
@@ -130,7 +130,7 @@ export function useHomov(): HomovState & {
       if (!sameAddress(account, state.address)) {
         setState((s) => ({
           ...s,
-          error: 'The connected wallet does not match this address. A pasted lookup stays a preview until the same wallet signs. This never moves tokens.',
+          error: 'The connected wallet does not match this address. A pasted lookup stays a look-up until the same wallet signs. This never moves tokens.',
         }));
         return;
       }
