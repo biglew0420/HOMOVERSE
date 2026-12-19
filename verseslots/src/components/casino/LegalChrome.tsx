@@ -15,7 +15,7 @@ const banner: CSSProperties = {
   color: '#E0C36A',
   background: 'linear-gradient(180deg, #0B0B10 0%, #14120E 100%)',
   borderBottom: '1px solid #C9A45B',
-  padding: '6px 10px max(6px, env(safe-area-inset-top))',
+  padding: 'max(6px, env(safe-area-inset-top)) 10px 6px',
 };
 
 const footer: CSSProperties = {

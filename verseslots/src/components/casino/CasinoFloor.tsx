@@ -315,9 +315,10 @@ function sceneFor(tab: Tab, last: { game: string; detail: string; public: unknow
   if (tab === 'mines') return { kind: 'mines', revealed: round?.revealed ?? [], bustTile: round?.busted ? round.revealed[round.revealed.length - 1] ?? null : null };
   if (tab === 'plinko') return { kind: 'plinko', path: pathOf(last) };
   if (tab === 'crash') return { kind: 'crash', point: numberField(last, 'point') || 1, target: numberField(last, 'cashoutAt') || 1.5 };
-  const roll = last?.game === 'dice' ? numberField(last, 'roll') : 0;
-  const label = roll ? roll.toFixed(2) : 'Ready';
-  return { kind: 'dice', label };
+  if (last?.game === 'dice' && hasNumberField(last, 'roll')) {
+    return { kind: 'dice', label: numberField(last, 'roll').toFixed(2) };
+  }
+  return { kind: 'dice', label: 'Ready' };
 }
 
 function pathOf(last: { public: unknown } | undefined): number[] {
@@ -331,6 +332,12 @@ function numberField(last: { public: unknown } | undefined, key: string): number
   if (!pub || typeof pub !== 'object' || !(key in pub)) return 0;
   const value = (pub as Record<string, unknown>)[key];
   return typeof value === 'number' ? value : 0;
+}
+
+function hasNumberField(last: { public: unknown } | undefined, key: string): boolean {
+  const pub = last?.public;
+  if (!pub || typeof pub !== 'object' || !(key in pub)) return false;
+  return typeof (pub as Record<string, unknown>)[key] === 'number';
 }
 
 function checkVerifier(snap: NonNullable<ReturnType<typeof useSweep>['snap']>): string {

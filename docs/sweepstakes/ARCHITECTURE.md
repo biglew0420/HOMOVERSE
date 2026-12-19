@@ -137,7 +137,7 @@ stateDiagram-v2
   REJECTED --> [*]
 ```
 
-A request needs a mock identity check, an open location, an adult date of birth, the minimum (demo default 1.00 Sweeps Coin), and room under the per-request and weekly caps. The coins move from redeemable into `redemption_payable_sc`. The demo payout adapter always returns “no”. The screen stops on **DEMO ONLY — no real money or prizes**. Closing the request moves the coins back. A test adapter can mark COMPLETED so the state machine is covered. That adapter still sends nothing.
+A request needs a mock identity check, an open location, an adult date of birth, the minimum (demo default 1.00 Sweeps Coin), and room under the per-request and weekly caps. The coins move from redeemable into `redemption_payable_sc`. The demo payout adapter always returns “no”. The screen stops on **This floor does not send a cash payout. Sweeps Coins stay on this device.** Closing the request moves the coins back. A test adapter can mark COMPLETED so the state machine is covered. That adapter still sends nothing.
 
 ## Random draws
 

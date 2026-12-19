@@ -95,6 +95,7 @@ export function SweepProvider({ children }: { children: ReactNode }) {
           const totals = journalTotals(restored.ledger.entries);
           const balances = restored.balances();
           if (totals.debit === totals.credit && balances.gc >= 0 && balances.scUnplayed >= 0 && balances.scRedeemable >= 0) {
+            if (restored.profile.kyc === 'approved') restored.profile.kyc = 'pending';
             session = restored;
             rev.current = stored.rev;
           }
@@ -106,6 +107,8 @@ export function SweepProvider({ children }: { children: ReactNode }) {
       if (rev.current === 0) {
         rev.current = 1;
         void persist({ rev: 1, snap: session.toJSON() });
+      } else if (stored && session.profile.kyc === 'pending' && stored.snap.profile.kyc === 'approved') {
+        void persist({ rev: rev.current, snap: session.toJSON() });
       }
       setSnap(session.toJSON());
       setReady(true);
