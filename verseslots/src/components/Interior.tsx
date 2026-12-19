@@ -28,6 +28,7 @@ const room: CSSProperties = {
   flexDirection: 'column',
   justifyContent: 'flex-end',
   padding: 16,
+  paddingBottom: 48,
   gap: 10,
 };
 

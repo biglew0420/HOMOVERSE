@@ -47,7 +47,7 @@ function drawScene(app: Application, scene: GameScene, width: number, height: nu
   app.stage.addChild(g);
   if (scene.kind === 'dice') {
     g.roundRect(width / 2 - 62, height / 2 - 62, 124, 124, 18).fill(0x14120e).stroke({ width: 3, color: 0xc9a45b });
-    const label = new Text({ text: scene.label, style: { fill: '#E0C36A', fontSize: 28, fontFamily: 'Georgia, serif' } });
+    const label = new Text({ text: scene.label, style: { fill: '#E0C36A', fontSize: scene.label.length > 6 ? 22 : 28, fontFamily: 'Georgia, serif' } });
     label.anchor = 0.5;
     label.x = width / 2;
     label.y = height / 2;

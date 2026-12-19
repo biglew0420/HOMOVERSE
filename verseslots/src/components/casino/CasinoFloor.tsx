@@ -36,6 +36,15 @@ const TAB_LABEL: Record<Tab, string> = {
   desk: 'Desk',
 };
 
+function amoeLabel(status: string) {
+  if (status === 'AWAITING_POST') return 'Waiting for mail-in';
+  if (status === 'QUEUED') return 'Queued';
+  if (status === 'APPROVED') return 'Credited';
+  if (status === 'REJECTED') return 'Closed';
+  if (status === 'EXPIRED') return 'Expired';
+  return status;
+}
+
 function kycLabel(status: 'none' | 'pending' | 'approved' | 'rejected') {
   if (status === 'pending') return 'In review on this device';
   if (status === 'approved') return 'Cleared on this device';
@@ -196,7 +205,7 @@ export function CasinoFloor({ onClose }: { onClose: () => void }) {
                 <div data-testid="amoe-modal" role="dialog" style={{ marginTop: 10, border: `1px solid ${theme.gold}`, borderRadius: 12, padding: 12 }}>
                   <p style={{ margin: 0 }}>HOMOVERSE Free Entry<br />P.O. Box 100<br />Los Angeles, CA 90001</p>
                   <p data-testid="amoe-code" style={{ color: theme.gold }}>Code {latestAmoe.code}</p>
-                  <p style={{ margin: 0, fontSize: 13 }}>Amount {formatSc(latestAmoe.scAmount)} SC. Status {latestAmoe.status}. Expires {new Date(latestAmoe.expiresAt).toUTCString()}.</p>
+                  <p style={{ margin: 0, fontSize: 13 }}>Amount {formatSc(latestAmoe.scAmount)} SC. Status {amoeLabel(latestAmoe.status)}. Expires {new Date(latestAmoe.expiresAt).toUTCString()}.</p>
                   <div className="vault-actions" style={{ marginTop: 8 }}>
                     <button type="button" data-testid="amoe-intake" style={button} onClick={() => sweep.intakeAmoe(latestAmoe.code)}>Record intake</button>
                     <button type="button" data-testid="amoe-approve" style={button} onClick={() => sweep.approveAmoe(latestAmoe.code)}>Credit mail-in</button>
@@ -306,7 +315,8 @@ function sceneFor(tab: Tab, last: { game: string; detail: string; public: unknow
   if (tab === 'mines') return { kind: 'mines', revealed: round?.revealed ?? [], bustTile: round?.busted ? round.revealed[round.revealed.length - 1] ?? null : null };
   if (tab === 'plinko') return { kind: 'plinko', path: pathOf(last) };
   if (tab === 'crash') return { kind: 'crash', point: numberField(last, 'point') || 1, target: numberField(last, 'cashoutAt') || 1.5 };
-  const label = last?.game === 'dice' ? last.detail.slice(0, 18) : 'Ready';
+  const roll = last?.game === 'dice' ? numberField(last, 'roll') : 0;
+  const label = roll ? roll.toFixed(2) : 'Ready';
   return { kind: 'dice', label };
 }
 

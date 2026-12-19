@@ -2,11 +2,17 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
+.vault-floor,
+.vault-floor * {
+  box-sizing: border-box;
+}
+
 .vault-floor {
   position: fixed;
   inset: 0;
   z-index: 55;
   overflow: auto;
+  overflow-x: hidden;
   color: #f4eee2;
   background:
     radial-gradient(90% 55% at 50% -10%, #3a2040 0%, transparent 55%),
@@ -20,6 +26,7 @@
   margin: 0 auto;
   display: grid;
   gap: 14px;
+  min-width: 0;
 }
 
 .vault-header {
@@ -101,11 +108,27 @@
   gap: 10px;
 }
 
-.vault-controls label {
+.vault-controls label,
+.vault-card label {
   display: grid;
   gap: 6px;
   font-size: 13px;
   color: #f6edd6;
+  min-width: 0;
+}
+
+.vault-floor input,
+.vault-floor select,
+.vault-floor button {
+  max-width: 100%;
+}
+
+.vault-card,
+.vault-play,
+.vault-controls,
+.vault-desk,
+.vault-header {
+  min-width: 0;
 }
 
 .vault-actions {
@@ -135,6 +158,25 @@
   margin: 0;
   font-size: 13px;
   color: #f6edd6;
+}
+
+@media (max-width: 759px) {
+  .vault-floor {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .vault-header {
+    align-items: stretch;
+  }
+
+  .vault-header button {
+    width: 100%;
+  }
+
+  .vault-currency {
+    width: 100%;
+  }
 }
 
 @media (min-width: 760px) {

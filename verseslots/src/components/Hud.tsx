@@ -192,7 +192,7 @@ export function Hud(props: Props) {
         <div style={{ marginTop: 4 }}>
           <CurrencyBar />
         </div>
-        <div data-testid="disclaimer" style={{ color: theme.ivory, opacity: 0.78, fontSize: 9.5, lineHeight: 1.25, marginTop: 2 }}>
+        <div data-testid="disclaimer" style={{ color: theme.ivory, fontSize: 10, lineHeight: 1.3, marginTop: 4, padding: '3px 8px', borderRadius: 8, background: `${theme.black}cc`, display: 'inline-block', maxWidth: '100%' }}>
           House credits are not HOMO tokens. No cash value, no prizes, no cashout. Not purchasable, transferable, or redeemable.
         </div>
         {props.qualityNotice ? <div data-testid="quality-notice" style={{ color: theme.gold, fontSize: 10 }}>{props.qualityNotice}</div> : null}
