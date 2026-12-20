@@ -19,7 +19,7 @@ import { DAUBER_STORAGE_KEY, applyRankPack, loadDauberState, refillDaubers, seri
 describe('Homo Bingo branding', () => {
   it('is named Homo Bingo and never spends real HOMOV', () => {
     expect(BINGO_NAME).toBe('Homo Bingo');
-    expect(DAUBER_DISCLAIMER).toBe('Demo daubers. Your real HOMOV is never spent.');
+    expect(DAUBER_DISCLAIMER).toBe('House daubers. Your real HOMOV is never spent.');
     expect(DAUBER_STORAGE_KEY).toContain('demo.daubers');
     expect(serializeDauberState(loadDauberState(null))).not.toMatch(/0x|balanceOf|mainnet\.base/i);
   });

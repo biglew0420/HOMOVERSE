@@ -34,7 +34,7 @@ The footer on every screen is:
 
 `NO PURCHASE NECESSARY to enter or win. A purchase will not increase your chances of winning. Void where prohibited.`
 
-The gold banner is: `DEMO — no real money or prizes`.
+The house banner is: `HOMOVERSE · SOCIAL PLAY`. The footer keeps the no-purchase disclaimer.
 
 ## Location and age
 

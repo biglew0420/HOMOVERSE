@@ -129,7 +129,7 @@ export function Hud(props: Props) {
     right: 0,
     zIndex: 30,
     pointerEvents: 'none',
-    padding: 'max(28px, calc(env(safe-area-inset-top) + 22px)) 8px 6px',
+    padding: 'max(34px, calc(env(safe-area-inset-top) + 28px)) 8px 6px',
     background: `linear-gradient(${theme.black}e6, ${theme.black}99 70%, transparent)`,
     color: theme.ivory,
     fontSize: 12,
@@ -178,7 +178,7 @@ export function Hud(props: Props) {
             <span
               data-testid="credits"
               style={{ border: `1px solid ${theme.gold}`, borderRadius: 999, padding: '3px 10px', background: `${theme.black}cc`, color: theme.goldBright, fontWeight: 600, fontSize: 12 }}
-            >DEMO CREDITS: {props.credits}</span>
+            >HOUSE CREDITS: {props.credits}</span>
             <button
               type="button"
               data-testid="menu-toggle"
@@ -192,8 +192,8 @@ export function Hud(props: Props) {
         <div style={{ marginTop: 4 }}>
           <CurrencyBar />
         </div>
-        <div data-testid="disclaimer" style={{ color: theme.ivory, opacity: 0.78, fontSize: 9.5, lineHeight: 1.25, marginTop: 2 }}>
-          Demo credits are not HOMO tokens. No cash value, no prizes, no cashout. Not purchasable, transferable, or redeemable.
+        <div data-testid="disclaimer" style={{ color: theme.ivory, fontSize: 10, lineHeight: 1.3, marginTop: 4, padding: '3px 8px', borderRadius: 8, background: `${theme.black}cc`, display: 'inline-block', maxWidth: '100%' }}>
+          House credits are not HOMO tokens. No cash value, no prizes, no cashout. Not purchasable, transferable, or redeemable.
         </div>
         {props.qualityNotice ? <div data-testid="quality-notice" style={{ color: theme.gold, fontSize: 10 }}>{props.qualityNotice}</div> : null}
         <div data-testid="menu-panel" style={{ display: menuOpen ? 'block' : 'none', marginTop: 6, padding: 8, borderRadius: 12, border: `1px solid ${theme.gold}66`, background: `${theme.black}f2`, pointerEvents: 'auto' }}>
@@ -222,10 +222,10 @@ export function Hud(props: Props) {
           <button type="button" style={button} data-testid="mute-toggle" aria-pressed={props.muted} onClick={props.onMute}>
             {props.muted ? 'Sound off' : 'Sound on'}
           </button>
-          <button type="button" style={button} data-testid="reset-demo" onClick={props.onReset}>Reset local demo</button>
+          <button type="button" style={button} data-testid="reset-demo" onClick={props.onReset}>Reset this device</button>
         </div>
         <div data-testid="area-notice" data-geo={props.geoStatus}>{notice}</div>
-        <div style={{ opacity: 0.9 }}>On this device only. Not an account. {props.wins[0] ? `Last demo win +${props.wins[0].amount} demo credits` : 'No demo wins yet.'}</div>
+        <div style={{ opacity: 0.9 }}>On this device only. Not an account. {props.wins[0] ? `Last house win +${props.wins[0].amount} house credits` : 'No house wins yet.'}</div>
         </div>
         <span data-testid="player-pos" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>{props.pos.x.toFixed(2)},{props.pos.z.toFixed(2)}</span>
         <span data-testid="district-signature" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>{props.districtSignature}</span>
@@ -349,7 +349,7 @@ function UserPanel({
       <label>Local name
         <input data-testid="display-name" style={{ ...field, width: '100%' }} value={displayName} maxLength={24} placeholder="Guest" onChange={(e) => onDisplayName(e.target.value)} />
       </label>
-      <div data-testid="user-credits">Demo balance: {credits} demo credits</div>
+      <div data-testid="user-credits">House credits: {credits}</div>
       <button type="button" style={button} onClick={avatarOpen}>Avatar</button>
       <div style={{ fontSize: 13 }}>Accounts coming soon</div>
       <hr style={{ borderColor: `${theme.gold}55`, width: '100%' }} />
@@ -358,11 +358,11 @@ function UserPanel({
       <p data-testid="homov-disclaimer" style={{ margin: 0, fontSize: 12 }}>{HOMOV_CONFIG.disclaimer}</p>
       {homov.address && (
         <div data-testid="homov-status">
-          <div style={{ wordBreak: 'break-all' }}>{homov.address}{homov.source === 'paste' ? ' (pasted preview)' : ''}</div>
+          <div style={{ wordBreak: 'break-all' }}>{homov.address}{homov.source === 'paste' ? ' (pasted look-up)' : ''}</div>
           <div data-testid="homov-balance">{homov.balance == null ? '…' : `${homov.balance} HOMOV`}</div>
           <div data-testid="homov-rank">Rank: {rank.label}</div>
           {homov.verified && homov.member && <div data-testid="homo-member-badge">HOMO Member</div>}
-          {homov.source === 'paste' && <div>Pasted addresses are a preview. Connect a wallet to wear the badge and enter the Members' Booth.</div>}
+          {homov.source === 'paste' && <div>Pasted addresses are a look-up only. Connect a wallet to wear the badge and enter the Members' Booth.</div>}
         </div>
       )}
       {chainNote && <div>{chainNote}</div>}

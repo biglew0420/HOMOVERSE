@@ -75,7 +75,7 @@ export function SweepProvider({ children }: { children: ReactNode }) {
       const replacement = fresh();
       sessionRef.current = replacement;
       session = replacement;
-      setNotice('The demo ledger on this device did not balance, so it was reset.');
+      setNotice('The house ledger on this device did not balance, so it was reset.');
     }
     rev.current += 1;
     const envelope: Envelope = { rev: rev.current, snap: session.toJSON() };
@@ -95,6 +95,7 @@ export function SweepProvider({ children }: { children: ReactNode }) {
           const totals = journalTotals(restored.ledger.entries);
           const balances = restored.balances();
           if (totals.debit === totals.credit && balances.gc >= 0 && balances.scUnplayed >= 0 && balances.scRedeemable >= 0) {
+            if (restored.profile.kyc === 'approved') restored.profile.kyc = 'pending';
             session = restored;
             rev.current = stored.rev;
           }
@@ -106,6 +107,8 @@ export function SweepProvider({ children }: { children: ReactNode }) {
       if (rev.current === 0) {
         rev.current = 1;
         void persist({ rev: 1, snap: session.toJSON() });
+      } else if (stored && session.profile.kyc === 'pending' && stored.snap.profile.kyc === 'approved') {
+        void persist({ rev: rev.current, snap: session.toJSON() });
       }
       setSnap(session.toJSON());
       setReady(true);
@@ -124,7 +127,7 @@ export function SweepProvider({ children }: { children: ReactNode }) {
       setNotice(null);
       commit(session);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'That demo action did not go through.');
+      setNotice(error instanceof Error ? error.message : 'That action did not go through.');
     }
   };
 
@@ -174,7 +177,7 @@ export function SweepProvider({ children }: { children: ReactNode }) {
     setStakingPreview: (enabled) => run((session) => session.setStakingBonusEnabled(enabled)),
     creditStaking: () => run((session) => {
       const decision = session.creditStakingBonus(Date.now());
-      setDetail(decision.credited ? 'Demo bonus posted to the unplayed Sweeps Coin balance.' : `Bonus not posted (${decision.reason}).`);
+      setDetail(decision.credited ? 'Bonus posted to the unplayed Sweeps Coin balance.' : `Bonus not posted (${decision.reason}).`);
     }),
     reset: () => {
       const session = fresh();
@@ -194,6 +197,6 @@ export function SweepProvider({ children }: { children: ReactNode }) {
 
 export function useSweep(): SweepApi {
   const value = useContext(SweepContext);
-  if (!value) throw new Error('Sweep demo is not ready');
+  if (!value) throw new Error('The Vault is not ready');
   return value;
 }

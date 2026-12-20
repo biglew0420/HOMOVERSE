@@ -26,7 +26,7 @@ export function ThemedSlot({ machine, credits, epoch, fx, onSpend, onPayout, onC
   const [reels, setReels] = useState<[string, string, string]>([ids[0], ids[1], ids[2 % ids.length]]);
   const [spinningReels, setSpinningReels] = useState<[boolean, boolean, boolean]>([false, false, false]);
   const [anticipate, setAnticipate] = useState(false);
-  const [result, setResult] = useState('Press spin. Stake is 1 demo credit.');
+  const [result, setResult] = useState('Press spin. Stake is 1 house credit.');
   const [celebrate, setCelebrate] = useState(0);
   const [lastWin, setLastWin] = useState(0);
   const [idle, setIdle] = useState(false);
@@ -92,7 +92,7 @@ export function ThemedSlot({ machine, credits, epoch, fx, onSpend, onPayout, onC
     setReels(final);
     if (epochRef.current !== seen) { setResult('Reset. That spin was discarded.'); return; }
     const r = resolveThemed(machine, final);
-    setResult(r.amount > 0 ? `Demo win +${r.amount} demo credits. ${r.detail}` : 'No win');
+    setResult(r.amount > 0 ? `House win +${r.amount} house credits. ${r.detail}` : 'No win');
     if (r.amount > 0) {
       onPayout(r.amount);
       setLastWin(r.amount);
@@ -117,7 +117,7 @@ export function ThemedSlot({ machine, credits, epoch, fx, onSpend, onPayout, onC
   const celebrating = lastWin > 0 && effectiveFx !== 'off';
 
   const shell: CSSProperties = {
-    position: 'fixed', inset: 0, zIndex: 60, display: 'grid', placeItems: 'center', overflow: 'auto',
+    position: 'fixed', inset: 0, zIndex: 60, display: 'grid', placeItems: 'center', overflow: 'auto', padding: '40px 8px 52px',
     background: `radial-gradient(90% 70% at 50% 10%, ${p.glow}33, ${p.bg} 70%)`, color: p.text, fontFamily: 'system-ui, sans-serif',
   };
   return (
@@ -161,7 +161,7 @@ export function ThemedSlot({ machine, credits, epoch, fx, onSpend, onPayout, onC
         {celebrating && <div className="ts-sweep" aria-hidden />}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <button type="button" className="ts-btn" data-testid="close-slot" onClick={onClose}>Back to the lounge</button>
-          <span data-testid="credits" style={{ border: `1px solid ${p.trim}`, borderRadius: 999, padding: '4px 10px', fontWeight: 600 }}>DEMO CREDITS: {credits}</span>
+          <span data-testid="credits" style={{ border: `1px solid ${p.trim}`, borderRadius: 999, padding: '4px 10px', fontWeight: 600 }}>HOUSE CREDITS: {credits}</span>
         </div>
         <div className="ts-title" style={{ textAlign: 'center', marginTop: 10 }}>
           <div data-testid="slot-design" style={{ fontSize: 22, fontWeight: 800, color: p.trim, letterSpacing: 1 }}>{machine.name}</div>
@@ -176,10 +176,10 @@ export function ThemedSlot({ machine, credits, epoch, fx, onSpend, onPayout, onC
         </div>
         <div data-testid="spin-result" role="status" style={{ minHeight: 40, textAlign: 'center', fontWeight: lastWin ? 700 : 400, color: lastWin ? p.trim : p.text }}>{result}</div>
         <button type="button" className="ts-btn ts-spin" data-testid="spin-button" data-pressed={spinning || busy.current ? 'true' : 'false'} disabled={spinning || credits < DEMO_STAKE} onClick={spin}>
-          {credits < DEMO_STAKE ? 'Out of demo credits' : 'SPIN · 1 demo credit'}
+          {credits < DEMO_STAKE ? 'Out of house credits' : 'SPIN · 1 house credit'}
         </button>
         <details style={{ marginTop: 8, fontSize: 12 }} data-testid="paytable">
-          <summary>Paytable (demo credits, stake 1)</summary>
+          <summary>Paytable (house credits, stake 1)</summary>
           <ul style={{ margin: '6px 0', paddingLeft: 18 }}>
             {machine.symbols.map((s) => <li key={s.id}>Three {s.label}: {machine.triple[s.id]}</li>)}
             {machine.wild && <li>Wild substitutes and doubles the line (max 20)</li>}
@@ -187,7 +187,7 @@ export function ThemedSlot({ machine, credits, epoch, fx, onSpend, onPayout, onC
           </ul>
         </details>
         <p data-testid="disclaimer" style={{ fontSize: 11, margin: '8px 0 0', opacity: 0.85 }}>
-          Demo credits only. No cash value, no prizes, no cashout. Not purchasable, transferable, or redeemable. Free play for fun.
+          House credits only. No cash value, no prizes, no cashout. Not purchasable, transferable, or redeemable. Free play for fun.
         </p>
       </div>
     </div>

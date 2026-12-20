@@ -108,7 +108,7 @@ export function Bingo({ rank, verified, onClose, onReward }: Props) {
   const [called, setCalled] = useState<BingoCall[]>([]);
   const [calledIds, setCalledIds] = useState<Set<string>>(new Set());
   const [caller, setCaller] = useState<'laurent' | 'jules'>('laurent');
-  const [speech, setSpeech] = useState('Welcome to Homo Bingo. Demo play only.');
+  const [speech, setSpeech] = useState('Welcome to Homo Bingo. Free play.');
   const [won, setWon] = useState(false);
   const [message, setMessage] = useState('');
   const rewarded = useRef(false);
@@ -143,7 +143,7 @@ export function Bingo({ rank, verified, onClose, onReward }: Props) {
     if (!hasBingo(card, daubed) || rewarded.current) return;
     rewarded.current = true;
     setWon(true);
-    setMessage(`BINGO! +${BINGO_DEMO_REWARD} demo credits. No real prize.`);
+    setMessage(`BINGO! +${BINGO_DEMO_REWARD} house credits. No real prize.`);
     onReward(BINGO_DEMO_REWARD);
     demoAudio.enter();
   }, [card, daubed, onReward]);
@@ -151,7 +151,7 @@ export function Bingo({ rank, verified, onClose, onReward }: Props) {
   const daub = (cell: BingoCell) => {
     const result = tryDaub({ card, daubed, cellId: cell.id, called: calledIds, daubers });
     if (!result.ok) {
-      if (result.reason === 'no-daubers') setMessage('No demo daubers left. Refill is free.');
+      if (result.reason === 'no-daubers') setMessage('No house daubers left. Refill is free.');
       else if (result.reason === 'not-called') setMessage('Not called yet.');
       return;
     }
@@ -165,7 +165,7 @@ export function Bingo({ rank, verified, onClose, onReward }: Props) {
     const next = refillDaubers(readDaubers(storage(), rank, verified), rank, verified);
     writeDaubers(storage(), next);
     setDaubers(next.count);
-    setMessage(`Refilled ${next.count} demo daubers, free.`);
+    setMessage(`Refilled ${next.count} house daubers, free.`);
     demoAudio.click();
   };
 
@@ -178,7 +178,7 @@ export function Bingo({ rank, verified, onClose, onReward }: Props) {
     setCalledIds(new Set());
     setWon(false);
     rewarded.current = false;
-    setSpeech('New card. Demo play only.');
+    setSpeech('New card. Free play.');
     setMessage('');
     demoAudio.click();
   };
@@ -194,7 +194,7 @@ export function Bingo({ rank, verified, onClose, onReward }: Props) {
         color: theme.ivory,
         display: 'flex',
         flexDirection: 'column',
-        padding: 'max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom))',
+        padding: 'max(40px, calc(env(safe-area-inset-top) + 32px)) 10px max(48px, calc(env(safe-area-inset-bottom) + 36px))',
         fontFamily: 'system-ui, sans-serif',
         overflow: 'auto',
       }}
@@ -207,7 +207,7 @@ export function Bingo({ rank, verified, onClose, onReward }: Props) {
       <p data-testid="dauber-disclaimer" style={{ margin: '6px 0', fontSize: 12, color: theme.cream }}>{DAUBER_COPY}</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: 13 }}>
         <span data-testid="dauber-count" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Coin goldSkin={goldSkin} /> Demo HOMOV daubers: {daubers}
+          <Coin goldSkin={goldSkin} /> House HOMOV daubers: {daubers}
         </span>
         <button type="button" data-testid="refill-daubers" onClick={refill}>Refill free ({pack})</button>
         <button type="button" data-testid="new-bingo-card" onClick={newCard}>New card</button>

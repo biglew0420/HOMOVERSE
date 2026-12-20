@@ -17,7 +17,7 @@ export const PAYTABLE: PayLine[] = [
   { id: 'crown', label: 'Crown', multiplier: 8, note: 'Three crowns pay 8' },
   { id: 'diamond', label: 'Diamond', multiplier: 6, note: 'Three diamonds pay 6' },
   { id: 'champagne', label: 'Champagne', multiplier: 2, note: 'Two or three champagnes multiply that spin by 2' },
-  { id: 'stake', label: 'Stake', multiplier: 1, note: 'Each spin spends 1 demo credit' },
+  { id: 'stake', label: 'Stake', multiplier: 1, note: 'Each spin spends 1 house credit' },
 ];
 
 const BASE_PAY: Record<Exclude<SymbolId, 'champagne'>, number> = {
@@ -43,7 +43,7 @@ export function resolveDemoSpin(reels: readonly [SymbolId, SymbolId, SymbolId]):
 
   if (glasses === 3) {
     const amount = cap(10 * 2);
-    return { amount, feature: true, detail: `Three champagnes: 10 × 2 = ${amount} demo credits` };
+    return { amount, feature: true, detail: `Three champagnes: 10 × 2 = ${amount} house credits` };
   }
 
   if (glasses === 2) {
@@ -54,14 +54,14 @@ export function resolveDemoSpin(reels: readonly [SymbolId, SymbolId, SymbolId]):
     return {
       amount,
       feature: true,
-      detail: amount > 0 ? `Champagne feature: ${label} ${base} × 2 = ${amount} demo credits` : 'No win',
+      detail: amount > 0 ? `Champagne feature: ${label} ${base} × 2 = ${amount} house credits` : 'No win',
     };
   }
 
   if (a === b && b === c && a !== 'champagne') {
     const amount = cap(BASE_PAY[a]);
     const label = PAYTABLE.find((line) => line.id === a)?.label ?? 'Symbol';
-    return { amount, feature: false, detail: `Three ${label.toLowerCase()}s: ${amount} demo credits` };
+    return { amount, feature: false, detail: `Three ${label.toLowerCase()}s: ${amount} house credits` };
   }
 
   return { amount: 0, feature: false, detail: 'No win' };

@@ -393,7 +393,7 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
       {activity === 'dress' && <DressUp avatar={avatar} onAvatar={setAvatar} onClose={() => setActivity(null)} />}
       {activity === 'dance' && <DanceFloor reducedFx={quality.id === 'low'} onClose={() => setActivity(null)} />}
       {activity === 'casino' && (
-        <Suspense fallback={<div data-testid="casino-loading" style={{ position: 'fixed', inset: 0, zIndex: 55, background: '#0B0B10', color: '#E0C36A', padding: 48 }}>Opening the floor…</div>}>
+        <Suspense fallback={<div data-testid="casino-loading" style={{ position: 'fixed', inset: 0, zIndex: 55, background: '#0B0B10', color: '#E0C36A', padding: '56px 24px 72px', letterSpacing: 1 }}>Opening The Vault…</div>}>
           <CasinoFloor onClose={() => setActivity(null)} />
         </Suspense>
       )}

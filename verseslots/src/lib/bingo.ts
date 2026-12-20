@@ -4,7 +4,7 @@ export const BINGO_NAME = 'Homo Bingo';
 export const BINGO_COLUMNS = ['H', 'O', 'M', 'O', 'V'] as const;
 export const BINGO_SIZE = 5;
 export const FREE_CENTER = { row: 2, col: 2 } as const;
-export const DAUBER_DISCLAIMER = 'Demo daubers. Your real HOMOV is never spent.';
+export const DAUBER_DISCLAIMER = 'House daubers. Your real HOMOV is never spent.';
 export const BASE_DAUBERS_PER_CARD = 25;
 export const BINGO_DEMO_REWARD = 5;
 

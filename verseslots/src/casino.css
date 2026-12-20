@@ -1,3 +1,195 @@
 @layer theme, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
+
+.vault-floor,
+.vault-floor * {
+  box-sizing: border-box;
+}
+
+.vault-floor {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  overflow: auto;
+  overflow-x: hidden;
+  color: #f4eee2;
+  background:
+    radial-gradient(90% 55% at 50% -10%, #3a2040 0%, transparent 55%),
+    radial-gradient(70% 40% at 80% 100%, #2a163055 0%, transparent 50%),
+    #0b0b10;
+  padding: max(42px, calc(env(safe-area-inset-top) + 34px)) 14px max(78px, calc(env(safe-area-inset-bottom) + 68px));
+}
+
+.vault-inner {
+  width: min(960px, 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.vault-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #c9a45b55;
+}
+
+.vault-kicker {
+  margin: 0;
+  color: #c9a45b;
+  letter-spacing: 3px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.vault-title {
+  margin: 2px 0 0;
+  color: #e0c36a;
+  letter-spacing: 2px;
+  font-size: clamp(26px, 5vw, 36px);
+  font-weight: 700;
+}
+
+.vault-lead {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #f6edd6;
+  max-width: 62ch;
+}
+
+.vault-card {
+  border: 1px solid #c9a45b;
+  border-radius: 16px;
+  padding: 14px 14px 16px;
+  background: linear-gradient(180deg, #14120ecc, #0b0b10ee);
+  box-shadow: inset 0 0 0 1px #e8b8c833, 0 12px 40px #0006;
+}
+
+.vault-card h2,
+.vault-card b.vault-section-title {
+  display: block;
+  margin: 0 0 6px;
+  color: #e0c36a;
+  letter-spacing: 1.2px;
+  font-size: 14px;
+}
+
+.vault-card p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.vault-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vault-tabs button[aria-pressed='true'] {
+  background: linear-gradient(180deg, #2a2418, #14120e);
+  box-shadow: 0 0 0 1px #e0c36a, 0 0 16px #c9a45b44;
+  color: #e0c36a;
+}
+
+.vault-play {
+  display: grid;
+  gap: 12px;
+}
+
+.vault-controls {
+  display: grid;
+  gap: 10px;
+}
+
+.vault-controls label,
+.vault-card label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: #f6edd6;
+  min-width: 0;
+}
+
+.vault-floor input,
+.vault-floor select,
+.vault-floor button {
+  max-width: 100%;
+}
+
+.vault-card,
+.vault-play,
+.vault-controls,
+.vault-desk,
+.vault-header {
+  min-width: 0;
+}
+
+.vault-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vault-mines {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.vault-desk {
+  display: grid;
+  gap: 12px;
+}
+
+.vault-note {
+  margin: 0;
+  font-size: 13px;
+  color: #e8b8c8;
+}
+
+.vault-detail {
+  margin: 0;
+  font-size: 13px;
+  color: #f6edd6;
+}
+
+@media (max-width: 759px) {
+  .vault-floor {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .vault-header {
+    align-items: stretch;
+  }
+
+  .vault-header button {
+    width: 100%;
+  }
+
+  .vault-currency {
+    width: 100%;
+  }
+}
+
+@media (min-width: 760px) {
+  .vault-play {
+    grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+    align-items: start;
+  }
+
+  .vault-desk {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .vault-desk .vault-span {
+    grid-column: 1 / -1;
+  }
+}
