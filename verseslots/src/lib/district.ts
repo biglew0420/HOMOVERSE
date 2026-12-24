@@ -131,7 +131,7 @@ function toStorefront(shop: ShopDef, index: number, rand: () => number): Storefr
     href: shop.href,
     kind: shop.kind,
     searchHint: shop.searchHint,
-    w: 4.5 + rand() * 0.45,
+    w: Math.min(4.5 + rand() * 0.45, ((Math.PI * 2 * RING_RADIUS) / PAD_COUNT) * 0.78),
     h: 5.1 + rand() * 1.35,
     d: 3.2,
     padIndex: index,
