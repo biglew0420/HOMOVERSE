@@ -1,5 +1,5 @@
-import { challengePlayer, getDuel, listDuels, respondChallenge, spinDuel } from './duel-core.js';
-import { queryOf, readBody, send } from './http.js';
+import { challengePlayer, getDuel, listDuels, respondChallenge, spinDuel } from '../server/duel-core.js';
+import { queryOf, readBody, send } from '../server/http.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {

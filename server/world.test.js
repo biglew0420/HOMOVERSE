@@ -5,8 +5,8 @@ import { challengePlayer, listDuels, respondChallenge, spinDuel } from './duel-c
 import { canEnterPlanet } from './planets.js';
 import { awardXp, levelFromXp, xpProgress } from './progression.js';
 import { resolveSpin } from './slot-duel.js';
-import presenceHandler from './presence.js';
-import duelsHandler from './duels.js';
+import presenceHandler from '../api/presence.js';
+import duelsHandler from '../api/duels.js';
 
 function mockRes() {
   const out = { statusCode: 200, body: null };

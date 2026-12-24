@@ -8,8 +8,10 @@ import {
   rankedBoard,
   userBalances,
   type RankMetric,
+  type RankedRow,
 } from '@sweep';
 import { confirmCheckout, readCheckoutStatus, startCheckout, type CheckoutStatus } from '../../lib/sweepstakes/checkout';
+import { syncVaultLeaderboard, type LeaderboardMode } from '../../lib/sweepstakes/leaderboardSync';
 import { theme } from '../../lib/theme';
 import { useSweep } from './SweepProvider';
 
@@ -115,14 +117,34 @@ export function LeaderboardPanel() {
   const snap = sweep.snap;
   const [view, setView] = useState<'daily' | 'weekly'>('daily');
   const [metric, setMetric] = useState<RankMetric>('biggestWin');
+  const [mode, setMode] = useState<LeaderboardMode>('local');
+  const [connected, setConnected] = useState(false);
+  const [message, setMessage] = useState('Shared storage is not connected. This board shows named players saved on this device.');
+  const [rows, setRows] = useState<RankedRow[]>([]);
+  useEffect(() => {
+    if (!snap) return;
+    let cancel = false;
+    const localRows = rankedBoard(snap.leaderboard, Date.now(), view, metric);
+    setRows(localRows);
+    void syncVaultLeaderboard({ local: snap.leaderboard, period: view, metric }).then((board) => {
+      if (cancel) return;
+      setMode(board.mode);
+      setConnected(board.connected);
+      setMessage(board.message);
+      setRows(board.rows);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [snap, view, metric]);
   if (!snap) return null;
-  const rows = rankedBoard(snap.leaderboard, Date.now(), view, metric);
   const rank = currentRank(rows);
   const name = snap.leaderboard.playerName || snap.profile.playerName || 'Guest';
   return (
     <section className="vault-card vault-span" data-testid="leaderboard-panel">
       <b className="vault-section-title">Leaderboard</b>
-      <p>Named players on this device are ranked by biggest win or by Sweeps Coins wagered. Daily and weekly views stay saved after a reload. A shared board across phones and computers would need a server. This board does not invent other players.</p>
+      <p data-testid="leaderboard-mode">{connected && mode === 'shared' ? 'Shared board · phones and computers use one ranking.' : 'Local board · this device only until shared storage is connected.'}</p>
+      <p>{message} Named players are ranked by biggest win or by Sweeps Coins wagered. Daily and weekly views stay saved after a reload. This board does not invent other players.</p>
       <p data-testid="leaderboard-rank">{rank ? `${name} is rank ${rank} of ${rows.length} on this ${view} board.` : `${name} is not ranked yet on this ${view} board.`}</p>
       <div className="vault-actions">
         <button type="button" data-testid="board-daily" aria-pressed={view === 'daily'} style={button} onClick={() => setView('daily')}>Daily</button>

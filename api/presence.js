@@ -1,5 +1,5 @@
-import { heartbeat, listPresence } from './presence-core.js';
-import { queryOf, readBody, send } from './http.js';
+import { heartbeat, listPresence } from '../server/presence-core.js';
+import { queryOf, readBody, send } from '../server/http.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {

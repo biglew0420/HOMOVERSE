@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import checkout from '../api/checkout.js';
 import checkoutConfirm from '../api/checkout-confirm.js';
+import leaderboard from '../api/leaderboard.js';
 import presence from '../api/presence.js';
 import duels from '../api/duels.js';
 
@@ -16,20 +17,22 @@ function localApi(): Plugin {
         ? checkoutConfirm
         : route.startsWith('/api/checkout')
           ? checkout
-          : route.startsWith('/api/presence')
-            ? presence
-            : route.startsWith('/api/duels')
-              ? duels
-              : null;
+          : route.startsWith('/api/leaderboard')
+            ? leaderboard
+            : route.startsWith('/api/presence')
+              ? presence
+              : route.startsWith('/api/duels')
+                ? duels
+                : null;
       if (!handler) return next();
       const chunks: Buffer[] = [];
       req.on('data', (chunk: Buffer) => chunks.push(chunk));
       req.on('end', () => {
         const raw = Buffer.concat(chunks).toString('utf8');
-        if (raw) {
-          try { (req as { body?: unknown }).body = JSON.parse(raw); } catch { (req as { body?: unknown }).body = {}; }
-        } else {
-          (req as { body?: unknown }).body = {};
+        try {
+          (req as { body?: unknown }).body = raw ? JSON.parse(raw) : {};
+        } catch {
+          (req as { body?: unknown }).body = raw;
         }
         const fake = {
           status(code: number) { res.statusCode = code; return fake; },

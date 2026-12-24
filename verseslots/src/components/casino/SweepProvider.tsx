@@ -13,6 +13,7 @@ import {
 import { defaultConfig } from '@sweep';
 import { browserFill } from '../../lib/sweepstakes/mockWallet';
 import { confirmCheckout } from '../../lib/sweepstakes/checkout';
+import { namedPlayerPayload, publishLeaderboardEntry } from '../../lib/sweepstakes/leaderboardSync';
 import { clearIdb, clearLocal, loadBest, persist, type Envelope } from '../../lib/sweepstakes/storage';
 
 type RunResult = BetRecord | OpenHold | AmoeRequest | { detail?: string } | { revealed: number[] } | { status: string } | null;
@@ -89,6 +90,9 @@ export function SweepProvider({ children }: { children: ReactNode }) {
     const envelope: Envelope = { rev: rev.current, snap: session.toJSON() };
     void persist(envelope);
     setSnap(envelope.snap);
+    if (namedPlayerPayload(envelope.snap.leaderboard)) {
+      void publishLeaderboardEntry(envelope.snap.leaderboard).catch(() => undefined);
+    }
   };
 
   useEffect(() => {
