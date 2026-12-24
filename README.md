@@ -14,3 +14,4 @@ A world where the House of HOMO has a door you can walk through.
 
 - Dec 14, 2026 — Shop: HOMO Boutique — https://homo-boutique-shop.fourthwall.com/
 - Dec 17, 2026 — The Vault demo floor (Gold Coins and Sweeps Coins) layered onto the mall. No real payouts. Staking bonus off. See `docs/sweepstakes/`.
+- Dec 24, 2026 — Shop: homoGAP — https://homogap-shop.fourthwall.com
