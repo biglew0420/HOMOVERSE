@@ -21,7 +21,7 @@ export const BINGO_NAMES = [
   'Golden Hour Lounge',
   'The Tailor',
   'The Café',
-  'HOMO Boutique',
+  'homoGAP',
   'Laurent',
   'Jules Wren',
   'Wes Holloway',
