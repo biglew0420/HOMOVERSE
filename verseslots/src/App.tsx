@@ -198,6 +198,10 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
     if (displayName) setMe({ name: displayName.slice(0, 24) });
   }, [displayName, setMe]);
 
+  useEffect(() => {
+    if (sweep.ready) sweep.setPlayerName(displayName);
+  }, [displayName, sweep.ready]);
+
   const areaMode: AreaMode = geo.cell ? 'gps' : layoutKey === DEFAULT_LAYOUT ? 'default' : 'manual';
   const district = useMemo(
     () => buildDistrict(geo.cell ? geo.cell.seed : layoutKey, geo.cell ? 'Coarse-area procedural district' : layoutName(layoutKey)),

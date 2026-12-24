@@ -3,6 +3,7 @@ import { defaultConfig } from './config';
 import { SweepSession } from './session';
 import { SLOT_TITLES, resolveSlotSpin, slotById, emptyJackpots, settleHold } from './slots';
 import { dayKey } from './challenges';
+import { rankedBoard } from './leaderboard';
 
 const NOW = Date.UTC(2026, 11, 24);
 
@@ -106,5 +107,24 @@ describe('sweepstakes slots', () => {
     expect(session.challenges.items.find((item) => item.id === 'spin-slots')?.progress).toBe(0);
     expect(session.leaderboard.days[dayKey(NOW)]?.rounds).toBe(1);
     expect(session.leaderboard.playerName).toBe('Lewis');
+  });
+
+  it('ranks named players by biggest win and Sweeps wagered and keeps both after restore', () => {
+    const session = adult();
+    session.setPlayerName('Lewis');
+    session.setCurrency('GC');
+    session.playSlot('fountain-royale', 10, 'lewis-gc', NOW);
+    session.setPlayerName('Guest');
+    session.claimDaily(NOW);
+    session.setCurrency('SC');
+    session.playSlot('golden-hour', 10, 'guest-sc', NOW);
+    const byWin = rankedBoard(session.leaderboard, NOW, 'daily', 'biggestWin');
+    const bySc = rankedBoard(session.leaderboard, NOW, 'daily', 'scWagered');
+    expect(byWin.map((row) => row.name).sort()).toEqual(['Guest', 'Lewis']);
+    expect(bySc[0].name).toBe('Guest');
+    expect(bySc[0].scWagered).toBe(10);
+    const restored = SweepSession.fromJSON(session.toJSON());
+    expect(rankedBoard(restored.leaderboard, NOW, 'weekly', 'scWagered')).toHaveLength(2);
+    expect(restored.leaderboard.entries.map((entry) => entry.name).sort()).toEqual(['Guest', 'Lewis']);
   });
 });

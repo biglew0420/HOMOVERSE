@@ -2,11 +2,12 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import {
   DAILY_CHALLENGES,
   NPP_DISCLAIMER,
-  dailyBoard,
+  currentRank,
   formatGc,
   formatSc,
+  rankedBoard,
   userBalances,
-  weeklyBoard,
+  type RankMetric,
 } from '@sweep';
 import { confirmCheckout, readCheckoutStatus, startCheckout, type CheckoutStatus } from '../../lib/sweepstakes/checkout';
 import { theme } from '../../lib/theme';
@@ -113,33 +114,41 @@ export function LeaderboardPanel() {
   const sweep = useSweep();
   const snap = sweep.snap;
   const [view, setView] = useState<'daily' | 'weekly'>('daily');
+  const [metric, setMetric] = useState<RankMetric>('biggestWin');
   if (!snap) return null;
-  const row = view === 'daily' ? dailyBoard(snap.leaderboard, Date.now()) : weeklyBoard(snap.leaderboard, Date.now());
-  const name = snap.leaderboard.playerName || snap.profile.playerName || 'This player';
+  const rows = rankedBoard(snap.leaderboard, Date.now(), view, metric);
+  const rank = currentRank(rows);
+  const name = snap.leaderboard.playerName || snap.profile.playerName || 'Guest';
   return (
     <section className="vault-card vault-span" data-testid="leaderboard-panel">
       <b className="vault-section-title">Leaderboard</b>
-      <p>This board ranks play saved on this device: biggest win, Sweeps Coin wagers, Gold Coin wagers, and slot spins. It does not invent other players. Scores survive a reload.</p>
+      <p>Named players on this device are ranked by biggest win or by Sweeps Coins wagered. Daily and weekly views stay saved after a reload. A shared board across phones and computers would need a server. This board does not invent other players.</p>
+      <p data-testid="leaderboard-rank">{rank ? `${name} is rank ${rank} of ${rows.length} on this ${view} board.` : `${name} is not ranked yet on this ${view} board.`}</p>
       <div className="vault-actions">
         <button type="button" data-testid="board-daily" aria-pressed={view === 'daily'} style={button} onClick={() => setView('daily')}>Daily</button>
         <button type="button" data-testid="board-weekly" aria-pressed={view === 'weekly'} style={button} onClick={() => setView('weekly')}>Weekly</button>
+        <button type="button" data-testid="board-biggest-win" aria-pressed={metric === 'biggestWin'} style={button} onClick={() => setMetric('biggestWin')}>Biggest win</button>
+        <button type="button" data-testid="board-sc-wagered" aria-pressed={metric === 'scWagered'} style={button} onClick={() => setMetric('scWagered')}>Sweeps wagered</button>
         <button type="button" data-testid="claim-leaderboard" style={button} onClick={sweep.claimLeaderboard}>Claim leaderboard Gold Coins</button>
       </div>
-      {!row ? (
-        <p data-testid="leaderboard-empty">No ranked play yet for this {view} view. The board stays empty until a round is played.</p>
+      {rows.length === 0 ? (
+        <p data-testid="leaderboard-empty">No ranked play yet for this {view} view. The board stays empty until a named player finishes a round.</p>
       ) : (
         <table className="board-table" data-testid="leaderboard-table">
           <thead>
-            <tr><th>Player</th><th>Biggest win</th><th>SC wagered</th><th>GC wagered</th><th>Slot spins</th></tr>
+            <tr><th>Rank</th><th>Player</th><th>Biggest win</th><th>SC wagered</th><th>GC wagered</th><th>Slot spins</th></tr>
           </thead>
           <tbody>
-            <tr>
-              <td>{name}</td>
-              <td>{row.biggestWin}</td>
-              <td>{formatSc(row.scWagered)}</td>
-              <td>{formatGc(row.gcWagered)}</td>
-              <td>{row.slotSpins}</td>
-            </tr>
+            {rows.map((row) => (
+              <tr key={row.name} data-testid={row.current ? 'leaderboard-current' : undefined}>
+                <td>{row.rank}</td>
+                <td>{row.name}{row.current ? ' · you' : ''}</td>
+                <td>{row.biggestWin}</td>
+                <td>{formatSc(row.scWagered)}</td>
+                <td>{formatGc(row.gcWagered)}</td>
+                <td>{row.slotSpins}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       )}

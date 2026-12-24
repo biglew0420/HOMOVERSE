@@ -5,8 +5,8 @@ export { crashPoint, diceOutcome, minePositions, minesMultiplier, plinkoExpected
 export type { CrashParams, DiceParams, MinesParams, PlinkoParams } from './games';
 export { DAILY_CHALLENGES, dayKey, ensureChallenges, freshChallenges } from './challenges';
 export type { ChallengeDef, ChallengeProgress, ChallengeState } from './challenges';
-export { dailyBoard, emptyLeaderboard, hasPlayedToday, weeklyBoard } from './leaderboard';
-export type { BoardRow, BoardScore, LeaderboardState } from './leaderboard';
+export { currentRank, dailyBoard, emptyLeaderboard, hasPlayedToday, rankedBoard, weeklyBoard } from './leaderboard';
+export type { BoardRow, BoardScore, LeaderboardState, RankMetric, RankedRow } from './leaderboard';
 export { JACKPOT_SEED, JACKPOT_TIERS, SLOT_STAKES, SLOT_TITLES, slotById, resolveSlotSpin, settleHold } from './slots';
 export type { CoinCell, JackpotMeters, JackpotTier, SlotGrid, SlotKind, SlotSpinResult, SlotTitle } from './slots';
 export { HOUSE, Ledger, accountCurrency, assertEntry, journalTotals, loadLedger, splitScStake, summed, userBalances } from './ledger';

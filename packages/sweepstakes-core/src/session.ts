@@ -2,7 +2,7 @@ import { bumpChallenge, challengeById, ensureChallenges, type ChallengeState } f
 import { PAYOUT_HOLD_NOTE, weekKey, type Currency, type SweepConfig } from './config';
 import { minePositions, minesMultiplier, payoutUnits, resolveCrash, resolveDice, resolvePlinko, type CrashParams, type DiceParams, type MinesParams, type PlinkoParams } from './games';
 import { HOUSE, Ledger, loadLedger, splitScStake, userBalances, type JournalEntry } from './ledger';
-import { addScore, emptyLeaderboard, hasPlayedToday, type LeaderboardState } from './leaderboard';
+import { addScore, emptyLeaderboard, hasPlayedToday, normalizeLeaderboard, switchPlayer, type LeaderboardState } from './leaderboard';
 import { applyScPlaythrough, openLot, type PlaythroughLot } from './playthrough';
 import { ageAllowed, canPlayNow, evaluateGeofence, noteDevice, redemptionVelocity, type GeoSignals, type SarStub } from './policy';
 import { assertTransition, demoPayout, holdsFunds, type PayoutPort, type RedemptionStatus } from './redemption';
@@ -185,7 +185,7 @@ export class SweepSession {
     this.openHold = clone(snapshot?.openHold ?? null);
     this.jackpots = clone(snapshot?.jackpots ?? { GC: emptyJackpots('GC'), SC: emptyJackpots('SC') });
     this.challenges = ensureChallenges(snapshot?.challenges, Date.now());
-    this.leaderboard = clone(snapshot?.leaderboard ?? emptyLeaderboard());
+    this.leaderboard = normalizeLeaderboard(clone(snapshot?.leaderboard ?? emptyLeaderboard()));
     this.purchases = clone(snapshot?.purchases ?? []);
     this.amoe = clone(snapshot?.amoe ?? []);
     this.redemptions = clone(snapshot?.redemptions ?? []);
@@ -305,7 +305,7 @@ export class SweepSession {
   setPlayerName(name: string) {
     const next = name.trim().slice(0, 24);
     this.profile.playerName = next;
-    this.leaderboard.playerName = next;
+    this.leaderboard = switchPlayer(this.leaderboard, next);
   }
 
   markIdentity(status: 'approved' | 'rejected') {
