@@ -4,18 +4,27 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import checkout from '../api/checkout.js';
 import checkoutConfirm from '../api/checkout-confirm.js';
+import leaderboard from '../api/leaderboard.js';
 
-function localCheckoutApi(): Plugin {
+function localApi(): Plugin {
   const attach = (server: { middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void } }) => {
     server.middlewares.use((req, res, next) => {
       const url = req.url || '';
-      if (!url.startsWith('/api/checkout')) return next();
+      if (!url.startsWith('/api/checkout') && !url.startsWith('/api/leaderboard')) return next();
       const chunks: Buffer[] = [];
       req.on('data', (chunk: Buffer) => chunks.push(chunk));
       req.on('end', () => {
         const raw = Buffer.concat(chunks).toString('utf8');
-        (req as { body?: unknown }).body = raw ? JSON.parse(raw) : {};
-        const handler = url.startsWith('/api/checkout-confirm') ? checkoutConfirm : checkout;
+        try {
+          (req as { body?: unknown }).body = raw ? JSON.parse(raw) : {};
+        } catch {
+          (req as { body?: unknown }).body = raw;
+        }
+        const handler = url.startsWith('/api/leaderboard')
+          ? leaderboard
+          : url.startsWith('/api/checkout-confirm')
+            ? checkoutConfirm
+            : checkout;
         const fake = {
           status(code: number) { res.statusCode = code; return fake; },
           json(payload: unknown) {
@@ -28,7 +37,7 @@ function localCheckoutApi(): Plugin {
     });
   };
   return {
-    name: 'local-checkout-api',
+    name: 'local-api',
     configureServer: attach,
     configurePreviewServer: attach,
   };
@@ -36,7 +45,7 @@ function localCheckoutApi(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss(), localCheckoutApi()],
+  plugins: [react(), tailwindcss(), localApi()],
   resolve: {
     alias: {
       '@sweep': path.resolve(__dirname, '../packages/sweepstakes-core/src/index.ts'),
