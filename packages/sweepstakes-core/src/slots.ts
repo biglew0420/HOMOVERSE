@@ -1,7 +1,9 @@
 /** Sweepstakes slot titles. Original HOMOVERSE games. Play uses Gold Coins or Sweeps Coins. */
 
-export type SlotKind = 'classic' | 'video' | 'hold' | 'jackpot';
+export type SlotKind = 'classic' | 'video' | 'hold' | 'jackpot' | 'cascade';
 export type JackpotTier = 'mini' | 'minor' | 'major' | 'grand';
+export type SlotBonusKind = 'plinko-drop' | 'pick';
+export type TumblePay = { min: number; pay: number };
 
 export type SlotSymbol = { id: string; label: string; weight: number };
 
@@ -10,13 +12,19 @@ export type SlotTitle = {
   name: string;
   kind: SlotKind;
   tagline: string;
-  reels: 3 | 5;
-  rows: 1 | 3;
+  reels: 3 | 5 | 6;
+  rows: 1 | 3 | 5;
   palette: { bg: string; trim: string; glow: string; text: string };
   symbols: SlotSymbol[];
   wild?: string;
   coin?: string;
   jackpotMark?: string;
+  tumble?: boolean;
+  minTumble?: number;
+  scatter?: string;
+  bonusMark?: string;
+  bonus?: SlotBonusKind;
+  tumblePays?: Record<string, TumblePay[]>;
   /** Line pays as multiples of the line stake. */
   pays: Record<string, { 3?: number; 4?: number; 5?: number }>;
 };
@@ -39,6 +47,17 @@ export type SlotSpinResult = {
   jackpotPayout: number;
   payout: number;
   detail: string;
+  tumble?: boolean;
+  cascades?: import('./cascade').CascadeStep[];
+  finalGrid?: SlotGrid;
+  freeSpins?: import('./cascade').FreeSpinRound[];
+  freeSpinPayout?: number;
+  scatterCount?: number;
+  bonusCount?: number;
+  bonusTriggered?: boolean;
+  bonusKind?: SlotBonusKind | null;
+  bonusBalls?: number;
+  pickBoard?: number[] | null;
 };
 
 export const JACKPOT_TIERS: JackpotTier[] = ['mini', 'minor', 'major', 'grand'];
@@ -51,6 +70,11 @@ export const JACKPOT_SEED: Record<'GC' | 'SC', JackpotMeters> = {
 export const SLOT_STAKES: Record<'GC' | 'SC', number[]> = {
   GC: [10, 20, 50, 100, 200],
   SC: [10, 20, 50, 100],
+};
+
+export const HIGH_ROLLER_STAKES: Record<'GC' | 'SC', number[]> = {
+  GC: [100, 200, 500, 1000],
+  SC: [100, 200, 500],
 };
 
 const LINES_5X3: number[][] = [
@@ -114,6 +138,15 @@ export const SLOT_TITLES: SlotTitle[] = [
       { id: 'hmark', label: 'HOMO H', weight: 2 },
     ],
     wild: 'hmark',
+    tumble: true,
+    minTumble: 6,
+    scatter: 'heart',
+    tumblePays: {
+      star: [{ min: 6, pay: 1 }, { min: 8, pay: 2 }, { min: 10, pay: 5 }, { min: 12, pay: 12 }],
+      flag: [{ min: 6, pay: 2 }, { min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 18 }],
+      heart: [{ min: 6, pay: 3 }, { min: 8, pay: 6 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }],
+      hmark: [{ min: 6, pay: 4 }, { min: 8, pay: 10 }, { min: 10, pay: 20 }, { min: 12, pay: 40 }],
+    },
     pays: { star: { 3: 4, 4: 10, 5: 20 }, flag: { 3: 6, 4: 14, 5: 30 }, heart: { 3: 10, 4: 24, 5: 50 }, hmark: { 3: 16, 4: 40, 5: 80 } },
   }),
   title({
@@ -148,6 +181,16 @@ export const SLOT_TITLES: SlotTitle[] = [
       { id: 'disco', label: 'Disco Ball', weight: 2 },
     ],
     wild: 'disco',
+    tumble: true,
+    minTumble: 6,
+    scatter: 'tiara',
+    tumblePays: {
+      fan: [{ min: 6, pay: 1 }, { min: 8, pay: 2 }, { min: 10, pay: 4 }, { min: 12, pay: 10 }],
+      lips: [{ min: 6, pay: 1 }, { min: 8, pay: 3 }, { min: 10, pay: 6 }, { min: 12, pay: 14 }],
+      heel: [{ min: 6, pay: 2 }, { min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 18 }],
+      tiara: [{ min: 6, pay: 3 }, { min: 8, pay: 6 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }],
+      disco: [{ min: 6, pay: 5 }, { min: 8, pay: 12 }, { min: 10, pay: 24 }, { min: 12, pay: 48 }],
+    },
     pays: { fan: { 3: 3, 4: 8, 5: 16 }, lips: { 3: 5, 4: 12, 5: 24 }, heel: { 3: 8, 4: 18, 5: 36 }, tiara: { 3: 12, 4: 28, 5: 56 }, disco: { 3: 20, 4: 48, 5: 90 } },
   }),
   title({
@@ -165,6 +208,15 @@ export const SLOT_TITLES: SlotTitle[] = [
       { id: 'hmark', label: 'Gold H', weight: 2 },
     ],
     wild: 'hmark',
+    tumble: true,
+    minTumble: 6,
+    scatter: 'mask',
+    tumblePays: {
+      rose: [{ min: 6, pay: 1 }, { min: 8, pay: 2 }, { min: 10, pay: 5 }, { min: 12, pay: 12 }],
+      lamp: [{ min: 6, pay: 2 }, { min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 16 }],
+      mask: [{ min: 6, pay: 3 }, { min: 8, pay: 6 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }],
+      hmark: [{ min: 6, pay: 4 }, { min: 8, pay: 10 }, { min: 10, pay: 20 }, { min: 12, pay: 40 }],
+    },
     pays: { rose: { 3: 4, 4: 10, 5: 18 }, lamp: { 3: 6, 4: 14, 5: 28 }, mask: { 3: 10, 4: 22, 5: 48 }, hmark: { 3: 18, 4: 40, 5: 88 } },
   }),
   title({
@@ -182,6 +234,15 @@ export const SLOT_TITLES: SlotTitle[] = [
       { id: 'mannequin', label: 'House Form', weight: 2 },
     ],
     wild: 'mannequin',
+    tumble: true,
+    minTumble: 6,
+    scatter: 'silk',
+    tumblePays: {
+      thread: [{ min: 6, pay: 1 }, { min: 8, pay: 2 }, { min: 10, pay: 5 }, { min: 12, pay: 12 }],
+      shears: [{ min: 6, pay: 2 }, { min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 16 }],
+      silk: [{ min: 6, pay: 3 }, { min: 8, pay: 6 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }],
+      mannequin: [{ min: 6, pay: 4 }, { min: 8, pay: 10 }, { min: 10, pay: 20 }, { min: 12, pay: 40 }],
+    },
     pays: { thread: { 3: 4, 4: 9, 5: 18 }, shears: { 3: 6, 4: 14, 5: 26 }, silk: { 3: 10, 4: 24, 5: 50 }, mannequin: { 3: 16, 4: 36, 5: 80 } },
   }),
   title({
@@ -215,6 +276,15 @@ export const SLOT_TITLES: SlotTitle[] = [
       { id: 'hmark', label: 'Gold H', weight: 2 },
     ],
     wild: 'hmark',
+    tumble: true,
+    minTumble: 6,
+    scatter: 'dove',
+    tumblePays: {
+      lantern: [{ min: 6, pay: 1 }, { min: 8, pay: 2 }, { min: 10, pay: 5 }, { min: 12, pay: 12 }],
+      key: [{ min: 6, pay: 2 }, { min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 16 }],
+      dove: [{ min: 6, pay: 3 }, { min: 8, pay: 6 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }],
+      hmark: [{ min: 6, pay: 4 }, { min: 8, pay: 10 }, { min: 10, pay: 20 }, { min: 12, pay: 40 }],
+    },
     pays: { lantern: { 3: 4, 4: 10, 5: 20 }, key: { 3: 6, 4: 14, 5: 28 }, dove: { 3: 10, 4: 22, 5: 46 }, hmark: { 3: 16, 4: 38, 5: 84 } },
   }),
   title({
@@ -310,6 +380,111 @@ export const SLOT_TITLES: SlotTitle[] = [
     jackpotMark: 'jackpot',
     pays: { bulb: { 3: 3, 4: 8, 5: 14 }, ticket: { 3: 6, 4: 12, 5: 22 }, star: { 3: 10, 4: 20, 5: 42 }, hmark: { 3: 16, 4: 34, 5: 74 } },
   }),
+  title({
+    id: 'homo-elves',
+    name: 'Homo Elves',
+    kind: 'cascade',
+    tagline: 'The workshop is open. Nobody is explaining the mistletoe.',
+    reels: 6,
+    rows: 5,
+    palette: { bg: '#07140c', trim: '#D4AF37', glow: '#7dcea0', text: '#F6EDD6' },
+    symbols: [
+      { id: 'holly', label: 'Holly', weight: 8 },
+      { id: 'bell', label: 'Gold Bell', weight: 7 },
+      { id: 'cocoa', label: 'Cocoa', weight: 6 },
+      { id: 'hammer', label: 'Toy Hammer', weight: 5 },
+      { id: 'elf-gold', label: 'Gold Elf', weight: 4 },
+      { id: 'elf-emerald', label: 'Emerald Elf', weight: 4 },
+      { id: 'elf-obsidian', label: 'Obsidian Elf', weight: 3 },
+      { id: 'sleigh', label: 'Sleigh', weight: 3 },
+      { id: 'ornament', label: 'Ornament', weight: 3 },
+      { id: 'elf-crown', label: 'Crown Elf', weight: 2 },
+    ],
+    wild: 'elf-crown',
+    tumble: true,
+    minTumble: 8,
+    scatter: 'sleigh',
+    bonusMark: 'ornament',
+    bonus: 'plinko-drop',
+    tumblePays: {
+      holly: [{ min: 8, pay: 1 }, { min: 10, pay: 2 }, { min: 12, pay: 4 }, { min: 15, pay: 8 }],
+      bell: [{ min: 8, pay: 1 }, { min: 10, pay: 2 }, { min: 12, pay: 5 }, { min: 15, pay: 10 }],
+      cocoa: [{ min: 8, pay: 2 }, { min: 10, pay: 3 }, { min: 12, pay: 6 }, { min: 15, pay: 12 }],
+      hammer: [{ min: 8, pay: 2 }, { min: 10, pay: 4 }, { min: 12, pay: 8 }, { min: 15, pay: 16 }],
+      'elf-gold': [{ min: 8, pay: 3 }, { min: 10, pay: 6 }, { min: 12, pay: 12 }, { min: 15, pay: 24 }],
+      'elf-emerald': [{ min: 8, pay: 3 }, { min: 10, pay: 6 }, { min: 12, pay: 12 }, { min: 15, pay: 24 }],
+      'elf-obsidian': [{ min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 16 }, { min: 15, pay: 30 }],
+      'elf-crown': [{ min: 8, pay: 5 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }, { min: 15, pay: 50 }],
+    },
+    pays: {},
+  }),
+  title({
+    id: 'circuit-after-dark',
+    name: 'Circuit After Dark',
+    kind: 'cascade',
+    tagline: 'Night session. The lighting is doing the most.',
+    reels: 6,
+    rows: 5,
+    palette: { bg: '#0c0a12', trim: '#C9A45B', glow: '#7aa2ff', text: '#F4EEE2' },
+    symbols: [
+      { id: 'towel', label: 'House Towel', weight: 8 },
+      { id: 'shaker', label: 'Shaker', weight: 7 },
+      { id: 'locker', label: 'Locker Key', weight: 6 },
+      { id: 'chain', label: 'Gold Chain', weight: 5 },
+      { id: 'circuit-marc', label: 'Marc', weight: 4 },
+      { id: 'circuit-andre', label: 'Andre', weight: 4 },
+      { id: 'vipcard', label: 'VIP Card', weight: 3 },
+      { id: 'hmark', label: 'Gold H', weight: 2 },
+    ],
+    wild: 'hmark',
+    tumble: true,
+    minTumble: 8,
+    scatter: 'vipcard',
+    tumblePays: {
+      towel: [{ min: 8, pay: 1 }, { min: 10, pay: 2 }, { min: 12, pay: 4 }, { min: 15, pay: 8 }],
+      shaker: [{ min: 8, pay: 1 }, { min: 10, pay: 2 }, { min: 12, pay: 5 }, { min: 15, pay: 10 }],
+      locker: [{ min: 8, pay: 2 }, { min: 10, pay: 4 }, { min: 12, pay: 8 }, { min: 15, pay: 14 }],
+      chain: [{ min: 8, pay: 2 }, { min: 10, pay: 5 }, { min: 12, pay: 10 }, { min: 15, pay: 18 }],
+      'circuit-marc': [{ min: 8, pay: 3 }, { min: 10, pay: 6 }, { min: 12, pay: 12 }, { min: 15, pay: 24 }],
+      'circuit-andre': [{ min: 8, pay: 3 }, { min: 10, pay: 6 }, { min: 12, pay: 12 }, { min: 15, pay: 24 }],
+      hmark: [{ min: 8, pay: 5 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }, { min: 15, pay: 48 }],
+    },
+    pays: {},
+  }),
+  title({
+    id: 'the-regulars',
+    name: 'The Regulars',
+    kind: 'cascade',
+    tagline: 'Your stool is taken. It has been taken since 2014. Sit anyway.',
+    reels: 6,
+    rows: 5,
+    palette: { bg: '#120e0a', trim: '#E0C36A', glow: '#c47a4a', text: '#F6EDD6' },
+    symbols: [
+      { id: 'stool', label: 'Bar Stool', weight: 8 },
+      { id: 'rocks', label: 'Rocks Glass', weight: 7 },
+      { id: 'jacket', label: 'Leather Jacket', weight: 6 },
+      { id: 'housekeys', label: 'House Keys', weight: 5 },
+      { id: 'regular-julian', label: 'Julian', weight: 4 },
+      { id: 'regular-nico', label: 'Nico', weight: 4 },
+      { id: 'lastcall', label: 'Last Call', weight: 3 },
+      { id: 'hmark', label: 'Gold H', weight: 2 },
+    ],
+    wild: 'housekeys',
+    tumble: true,
+    minTumble: 8,
+    scatter: 'hmark',
+    bonusMark: 'lastcall',
+    bonus: 'pick',
+    tumblePays: {
+      stool: [{ min: 8, pay: 1 }, { min: 10, pay: 2 }, { min: 12, pay: 4 }, { min: 15, pay: 8 }],
+      rocks: [{ min: 8, pay: 1 }, { min: 10, pay: 2 }, { min: 12, pay: 5 }, { min: 15, pay: 10 }],
+      jacket: [{ min: 8, pay: 2 }, { min: 10, pay: 4 }, { min: 12, pay: 8 }, { min: 15, pay: 14 }],
+      housekeys: [{ min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 16 }, { min: 15, pay: 32 }],
+      'regular-julian': [{ min: 8, pay: 3 }, { min: 10, pay: 6 }, { min: 12, pay: 12 }, { min: 15, pay: 24 }],
+      'regular-nico': [{ min: 8, pay: 3 }, { min: 10, pay: 6 }, { min: 12, pay: 12 }, { min: 15, pay: 24 }],
+    },
+    pays: {},
+  }),
 ];
 
 export function slotById(id: string): SlotTitle | undefined {
@@ -330,7 +505,7 @@ export function contributeJackpots(meters: JackpotMeters, stake: number): Jackpo
   };
 }
 
-function pickSymbol(title: SlotTitle, float: number): string {
+export function pickSymbol(title: SlotTitle, float: number): string {
   const total = title.symbols.reduce((sum, symbol) => sum + symbol.weight, 0);
   let cursor = float * total;
   for (const symbol of title.symbols) {

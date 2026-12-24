@@ -7,15 +7,31 @@ import { applyScPlaythrough, openLot, type PlaythroughLot } from './playthrough'
 import { ageAllowed, canPlayNow, evaluateGeofence, noteDevice, redemptionVelocity, type GeoSignals, type SarStub } from './policy';
 import { assertTransition, demoPayout, holdsFunds, type PayoutPort, type RedemptionStatus } from './redemption';
 import { createFair, drawFloats, type FairState } from './rng';
+import { resolveBonusPlinkoDrop, resolveTitleSpin, titleFloatCount, type BonusPlinkoDrop } from './cascade';
+import {
+  HOUSE_RTP,
+  assertStake,
+  fillElfBags,
+  loungePlinkoFloats,
+  poolContribution,
+  raffleTicketsFor,
+  resolveBingo,
+  resolveBlackjack,
+  resolveComedySpin,
+  resolveLoungePlinko,
+  resolvePennySlots,
+  resolveScratch,
+  surpriseJackpotDrop,
+  type LoungeGameId,
+  type PlinkoVariant,
+} from './lounge';
 import {
   contributeJackpots,
   emptyJackpots,
   holdRespinFloatCount,
   respinHoldGrid,
-  resolveSlotSpin,
   settleHold,
   slotById,
-  slotFloatCount,
   type CoinCell,
   type JackpotMeters,
   type SlotGrid,
@@ -51,7 +67,7 @@ export type RedemptionRecord = {
 
 export type BetRecord = {
   idempotencyKey: string;
-  game: 'dice' | 'plinko' | 'crash' | 'mines' | 'slots';
+  game: 'dice' | 'plinko' | 'crash' | 'mines' | 'slots' | 'lounge';
   currency: Currency;
   stake: number;
   payout: number;
@@ -76,6 +92,29 @@ export type OpenHold = {
   clientSeed: string;
   serverSeedHash: string;
   idempotencyKey: string;
+};
+
+export type OpenBonus = {
+  id: string;
+  titleId: string;
+  kind: 'plinko-drop' | 'pick';
+  currency: Currency;
+  stake: number;
+  pendingPayout: number;
+  bonusPayout: number;
+  grid: SlotGrid;
+  dropsLeft: number;
+  dropsTotal: number;
+  dropFloats: number[];
+  drops: BonusPlinkoDrop[];
+  picksLeft: number;
+  pickBoard: number[];
+  picked: Array<number | null>;
+  nonce: number;
+  clientSeed: string;
+  serverSeedHash: string;
+  idempotencyKey: string;
+  publicSpin: unknown;
 };
 
 export type PaidPurchase = {
@@ -133,7 +172,11 @@ export type SessionSnapshot = {
   bets: BetRecord[];
   openMines: OpenMines | null;
   openHold: OpenHold | null;
+  openBonus: OpenBonus | null;
   jackpots: { GC: JackpotMeters; SC: JackpotMeters };
+  pools: { GC: { jackpot: number; raffle: number; bingo: number }; SC: { jackpot: number; raffle: number; bingo: number } };
+  raffleTickets: number;
+  elfBags: { gold: number; emerald: number; obsidian: number; crown: number };
   challenges: ChallengeState;
   leaderboard: LeaderboardState;
   purchases: PaidPurchase[];
@@ -162,7 +205,11 @@ export class SweepSession {
   bets: BetRecord[];
   openMines: OpenMines | null;
   openHold: OpenHold | null;
+  openBonus: OpenBonus | null;
   jackpots: { GC: JackpotMeters; SC: JackpotMeters };
+  pools: { GC: { jackpot: number; raffle: number; bingo: number }; SC: { jackpot: number; raffle: number; bingo: number } };
+  raffleTickets: number;
+  elfBags: { gold: number; emerald: number; obsidian: number; crown: number };
   challenges: ChallengeState;
   leaderboard: LeaderboardState;
   purchases: PaidPurchase[];
@@ -183,7 +230,14 @@ export class SweepSession {
     this.bets = clone(snapshot?.bets ?? []);
     this.openMines = clone(snapshot?.openMines ?? null);
     this.openHold = clone(snapshot?.openHold ?? null);
+    this.openBonus = clone(snapshot?.openBonus ?? null);
     this.jackpots = clone(snapshot?.jackpots ?? { GC: emptyJackpots('GC'), SC: emptyJackpots('SC') });
+    this.pools = clone(snapshot?.pools ?? {
+      GC: { jackpot: 5_000, raffle: 2_500, bingo: 1_500 },
+      SC: { jackpot: 500, raffle: 250, bingo: 150 },
+    });
+    this.raffleTickets = snapshot?.raffleTickets ?? 0;
+    this.elfBags = clone(snapshot?.elfBags ?? { gold: 0, emerald: 0, obsidian: 0, crown: 0 });
     this.challenges = ensureChallenges(snapshot?.challenges, Date.now());
     this.leaderboard = normalizeLeaderboard(clone(snapshot?.leaderboard ?? emptyLeaderboard()));
     this.purchases = clone(snapshot?.purchases ?? []);
@@ -241,7 +295,11 @@ export class SweepSession {
       bets: clone(this.bets),
       openMines: clone(this.openMines),
       openHold: clone(this.openHold),
+      openBonus: clone(this.openBonus),
       jackpots: clone(this.jackpots),
+      pools: clone(this.pools),
+      raffleTickets: this.raffleTickets,
+      elfBags: clone(this.elfBags),
       challenges: clone(this.challenges),
       leaderboard: clone(this.leaderboard),
       purchases: clone(this.purchases),
@@ -453,19 +511,31 @@ export class SweepSession {
     return this.playInstant('dice', stake, idempotencyKey, now, 1, (floats) => resolveDice(floats[0], stake, params, this.config.rtp));
   }
 
-  playSlot(titleId: string, stake: number, idempotencyKey: string, now = Date.now()): BetRecord | OpenHold {
+  playSlot(titleId: string, stake: number, idempotencyKey: string, now = Date.now()): BetRecord | OpenHold | OpenBonus {
     const prior = this.bets.find((bet) => bet.idempotencyKey === idempotencyKey);
     if (prior) return prior;
     if (this.openHold && this.openHold.idempotencyKey === idempotencyKey) return this.openHold;
+    if (this.openBonus && this.openBonus.idempotencyKey === idempotencyKey) return this.openBonus;
     this.assertGate(now);
     this.rollDay(now);
     if (this.openHold) throw new SweepError('slots', 'Finish the open hold-and-win feature first.');
+    if (this.openBonus) throw new SweepError('slots', 'Finish the open bonus feature first.');
     const title = slotById(titleId);
     if (!title) throw new SweepError('slots', 'Unknown slot title.');
     const currency = this.profile.currency;
-    const floats = drawFloats(this.fair, slotFloatCount(title));
+    try {
+      if (titleId === 'homo-elves') assertStake('homo-elves', currency, stake);
+      else if (title.kind === 'hold') assertStake('hold-slots', currency, stake);
+      else if (title.kind === 'jackpot') assertStake('high-limit-jackpots', currency, stake);
+      else assertStake('comedy-snail', currency, stake);
+    } catch (error) {
+      throw new SweepError('stake', error instanceof Error ? error.message : 'Stake is outside this table.');
+    }
+    const floats = drawFloats(this.fair, titleFloatCount(title));
     const meters = this.jackpots[currency];
-    const resolved = resolveSlotSpin(title, floats, stake, meters);
+    const resolved = resolveTitleSpin(title, floats, stake, meters);
+    resolved.payout = Math.floor(resolved.payout * (this.config.rtp / 0.97));
+    if (titleId === 'homo-elves') this.noteElfBags(resolved.grid.flat());
     const nonce = this.fair.nonce;
     const clientSeed = this.fair.clientSeed;
     const serverSeedHash = this.fair.serverSeedHash;
@@ -476,6 +546,23 @@ export class SweepSession {
     this.notePlay(currency, stake, 0, true, now);
     this.bump('spin-slots');
     if (currency === 'SC') this.bump('sweeps-play');
+    const publicSpin = {
+      titleId,
+      grid: resolved.grid,
+      lineWins: resolved.lineWins,
+      jackpotWon: resolved.jackpotWon,
+      coins: resolved.coins,
+      tumble: resolved.tumble ?? false,
+      cascades: resolved.cascades ?? [],
+      finalGrid: resolved.finalGrid ?? resolved.grid,
+      freeSpins: resolved.freeSpins ?? [],
+      freeSpinPayout: resolved.freeSpinPayout ?? 0,
+      scatterCount: resolved.scatterCount ?? 0,
+      bonusCount: resolved.bonusCount ?? 0,
+      bonusTriggered: resolved.bonusTriggered ?? false,
+      bonusKind: resolved.bonusKind ?? null,
+      bonusBalls: resolved.bonusBalls ?? 0,
+    };
     if (resolved.holdTriggered) {
       this.openHold = {
         id: idempotencyKey,
@@ -492,6 +579,34 @@ export class SweepSession {
         idempotencyKey,
       };
       return this.openHold;
+    }
+    if (resolved.bonusTriggered && resolved.bonusKind) {
+      const bonusFloats = title.bonus === 'plinko-drop'
+        ? floats.slice(floats.length - (resolved.bonusBalls ?? 0) * 8)
+        : [];
+      this.openBonus = {
+        id: idempotencyKey,
+        titleId,
+        kind: resolved.bonusKind,
+        currency,
+        stake,
+        pendingPayout: resolved.payout,
+        bonusPayout: 0,
+        grid: resolved.finalGrid ?? resolved.grid,
+        dropsLeft: resolved.bonusBalls ?? 0,
+        dropsTotal: resolved.bonusBalls ?? 0,
+        dropFloats: bonusFloats,
+        drops: [],
+        picksLeft: resolved.bonusKind === 'pick' ? 3 : 0,
+        pickBoard: resolved.pickBoard ?? [],
+        picked: Array.from({ length: 6 }, () => null),
+        nonce,
+        clientSeed,
+        serverSeedHash,
+        idempotencyKey,
+        publicSpin,
+      };
+      return this.openBonus;
     }
     if (resolved.jackpotWon) {
       this.jackpots[currency] = { ...this.jackpots[currency], [resolved.jackpotWon]: emptyJackpots(currency)[resolved.jackpotWon] };
@@ -510,8 +625,77 @@ export class SweepSession {
       serverSeedHash,
       floats,
       detail: `${title.name}. ${resolved.detail}`,
-      public: { titleId, grid: resolved.grid, lineWins: resolved.lineWins, jackpotWon: resolved.jackpotWon, coins: resolved.coins },
+      public: publicSpin,
     };
+    this.bets.push(record);
+    return record;
+  }
+
+  dropBonusBall(now = Date.now()): OpenBonus | BetRecord {
+    const bonus = this.openBonus;
+    if (!bonus || bonus.kind !== 'plinko-drop') throw new SweepError('slots', 'There is no open Plinko Drop Bonus.');
+    this.assertGate(now);
+    if (bonus.dropsLeft < 1) throw new SweepError('slots', 'Every ornament has already dropped.');
+    const index = bonus.drops.length;
+    const drop = resolveBonusPlinkoDrop(bonus.dropFloats, bonus.stake, this.jackpots[bonus.currency], index * 8);
+    bonus.drops.push(drop);
+    bonus.dropsLeft -= 1;
+    bonus.bonusPayout += drop.payout;
+    if (drop.jackpotWon) {
+      this.jackpots[bonus.currency] = { ...this.jackpots[bonus.currency], [drop.jackpotWon]: emptyJackpots(bonus.currency)[drop.jackpotWon] };
+      this.bump('jackpot-hit');
+    }
+    if (bonus.dropsLeft > 0) return bonus;
+    return this.settleBonus(now);
+  }
+
+  pickBonusCell(index: number, now = Date.now()): OpenBonus | BetRecord {
+    const bonus = this.openBonus;
+    if (!bonus || bonus.kind !== 'pick') throw new SweepError('slots', 'There is no open pick bonus.');
+    this.assertGate(now);
+    if (index < 0 || index > 5) throw new SweepError('slots', 'Pick one of the six cards.');
+    if (bonus.picked[index] != null) throw new SweepError('slots', 'That card is already open.');
+    if (bonus.picksLeft < 1) throw new SweepError('slots', 'The pick bonus is finished.');
+    const multiplier = bonus.pickBoard[index] ?? 0;
+    bonus.picked[index] = multiplier;
+    bonus.picksLeft -= 1;
+    bonus.bonusPayout += Math.floor(bonus.stake * multiplier);
+    if (bonus.picksLeft > 0) return bonus;
+    return this.settleBonus(now);
+  }
+
+  private settleBonus(now: number): BetRecord {
+    const bonus = this.openBonus;
+    if (!bonus) throw new SweepError('slots', 'There is no open bonus feature.');
+    const title = slotById(bonus.titleId);
+    const payout = bonus.pendingPayout + bonus.bonusPayout;
+    if (payout > 0) this.pay(bonus.currency, payout, `${bonus.idempotencyKey}:payout`, now);
+    this.notePlay(bonus.currency, 0, payout, false, now);
+    const detail = bonus.kind === 'plinko-drop'
+      ? `${title?.name ?? 'Bonus'}. Plinko Drop Bonus paid ${bonus.bonusPayout}. Total ${payout}.`
+      : `${title?.name ?? 'Bonus'}. Last Call picks paid ${bonus.bonusPayout}. Total ${payout}.`;
+    const record: BetRecord = {
+      idempotencyKey: bonus.idempotencyKey,
+      game: 'slots',
+      currency: bonus.currency,
+      stake: bonus.stake,
+      payout,
+      nonce: bonus.nonce,
+      clientSeed: bonus.clientSeed,
+      serverSeedHash: bonus.serverSeedHash,
+      floats: bonus.dropFloats,
+      detail,
+      public: {
+        ...(typeof bonus.publicSpin === 'object' && bonus.publicSpin ? bonus.publicSpin : {}),
+        titleId: bonus.titleId,
+        grid: bonus.grid,
+        bonus: true,
+        drops: bonus.drops,
+        picked: bonus.picked,
+        bonusPayout: bonus.bonusPayout,
+      },
+    };
+    this.openBonus = null;
     this.bets.push(record);
     return record;
   }
@@ -574,6 +758,101 @@ export class SweepSession {
 
   playPlinko(stake: number, params: PlinkoParams, idempotencyKey: string, now = Date.now()) {
     return this.playInstant('plinko', stake, idempotencyKey, now, params.rows, (floats) => resolvePlinko(floats, stake, params, this.config.rtp));
+  }
+
+  feedPools(currency: Currency, stake: number, boost: boolean) {
+    const add = poolContribution(stake, boost, currency);
+    this.pools[currency] = {
+      jackpot: this.pools[currency].jackpot + add,
+      raffle: this.pools[currency].raffle + Math.max(1, Math.floor(add / 2)),
+      bingo: this.pools[currency].bingo + Math.max(1, Math.floor(add / 2)),
+    };
+  }
+
+  playLounge(
+    game: LoungeGameId,
+    stake: number,
+    idempotencyKey: string,
+    extra: { variant?: PlinkoVariant; cards?: number; action?: 'stand' | 'hit'; boost?: boolean; comedy?: 'snail' | 'brunch' | 'groupchat' } = {},
+    now = Date.now(),
+  ): BetRecord {
+    const prior = this.bets.find((bet) => bet.idempotencyKey === idempotencyKey);
+    if (prior) return prior;
+    this.assertGate(now);
+    this.rollDay(now);
+    const currency = this.profile.currency;
+    try {
+      assertStake(game, currency, stake);
+    } catch (error) {
+      throw new SweepError('stake', error instanceof Error ? error.message : 'Stake is outside this table.');
+    }
+    const variant = extra.variant ?? (game === 'penny-plinko' ? 'penny' : game === 'classic-gold-plinko' ? 'classic' : game === 'twin-split-plinko' ? 'twin-split' : game === 'crown-bumper-plinko' ? 'crown' : game === 'velvet-jackpot-plinko' ? 'velvet' : game === 'turbo-rain-plinko' ? 'turbo' : game === 'elves-plinko' ? 'elves' : 'classic');
+    let floats: number[] = [];
+    let resolved: { payout: number; detail: string; public: unknown };
+    if (game.includes('plinko')) {
+      floats = drawFloats(this.fair, loungePlinkoFloats(variant));
+      resolved = resolveLoungePlinko(floats, stake, variant, this.config.rtp || HOUSE_RTP);
+    } else if (game === 'bingo') {
+      floats = drawFloats(this.fair, 75);
+      resolved = resolveBingo(floats, stake, extra.cards ?? 1, this.config.rtp);
+    } else if (game === 'blackjack') {
+      floats = drawFloats(this.fair, 52);
+      resolved = resolveBlackjack(floats, stake, extra.action ?? 'stand', this.config.rtp);
+    } else if (game === 'penny-scratch') {
+      floats = drawFloats(this.fair, 9);
+      resolved = resolveScratch(floats, stake, this.config.rtp);
+    } else if (game === 'penny-slots') {
+      floats = drawFloats(this.fair, 3);
+      resolved = resolvePennySlots(floats, stake, this.config.rtp);
+    } else {
+      floats = drawFloats(this.fair, 9);
+      resolved = resolveComedySpin(floats, stake, extra.comedy ?? (game === 'comedy-brunch' ? 'brunch' : game === 'comedy-groupchat' ? 'groupchat' : 'snail'), this.config.rtp);
+    }
+    const fromUnplayed = this.takeStake(currency, stake, `${idempotencyKey}:stake`, now);
+    this.fair.nonce += 1;
+    if (currency === 'SC') this.progress(fromUnplayed, stake, `${idempotencyKey}:unlock`, now);
+    this.feedPools(currency, stake, Boolean(extra.boost));
+    if (resolved.payout > 0) this.pay(currency, resolved.payout, `${idempotencyKey}:payout`, now);
+    this.notePlay(currency, stake, resolved.payout, false, now);
+    this.bump('vault-tables');
+    if (currency === 'SC') this.bump('sweeps-play');
+    if (resolved.payout >= stake * 10) this.raffleTickets += raffleTicketsFor('bigwin');
+    const record: BetRecord = {
+      idempotencyKey,
+      game: 'lounge',
+      currency,
+      stake,
+      payout: resolved.payout,
+      nonce: this.fair.nonce - 1,
+      clientSeed: this.fair.clientSeed,
+      serverSeedHash: this.fair.serverSeedHash,
+      floats,
+      detail: resolved.detail,
+      public: { game, ...((resolved.public && typeof resolved.public === 'object') ? resolved.public : { data: resolved.public }) },
+    };
+    this.bets.push(record);
+    return record;
+  }
+
+  noteElfBags(grid: string[]) {
+    const filled = fillElfBags(grid, this.elfBags);
+    this.elfBags = filled.meters;
+    if (filled.burst) this.elfBags = { gold: 0, emerald: 0, obsidian: 0, crown: 0 };
+    return filled;
+  }
+
+  maybeSurpriseJackpot(currency: Currency, float: number) {
+    return surpriseJackpotDrop(float, this.jackpots[currency]);
+  }
+
+  joinWeekendRace() {
+    this.raffleTickets += raffleTicketsFor('join');
+    return this.raffleTickets;
+  }
+
+  claimAmoeRaffle() {
+    this.raffleTickets += raffleTicketsFor('amoe');
+    return this.raffleTickets;
   }
 
   playCrash(stake: number, params: CrashParams, idempotencyKey: string, now = Date.now()) {

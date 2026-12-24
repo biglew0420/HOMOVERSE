@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createLeaderboardHandler } from './leaderboard.js';
+import { createLeaderboardHandler } from '../api/leaderboard.js';
 import { createMemoryLeaderboardStore } from './leaderboard-store.js';
 import { rankedBoard, sanitizePlayerName } from './leaderboard-core.js';
 

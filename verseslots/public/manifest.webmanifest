@@ -1,0 +1,12 @@
+{
+  "name": "HOMOVERSE",
+  "short_name": "HOMOVERSE",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0B0B10",
+  "theme_color": "#0B0B10",
+  "description": "HOMOVERSE social play. HOMO Gold Coins are fun-only in-game coins.",
+  "icons": [
+    { "src": "./icons/h-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

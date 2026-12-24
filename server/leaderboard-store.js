@@ -1,4 +1,4 @@
-import { PLAYER_PREFIX, mergeDays, parsePlayerRecord, playerPath } from './leaderboard-core.js';
+import { PLAYER_PREFIX, blobConfigured, mergeDays, parsePlayerRecord, playerPath } from './leaderboard-core.js';
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));

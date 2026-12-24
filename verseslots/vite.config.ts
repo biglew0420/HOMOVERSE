@@ -7,6 +7,7 @@ import checkoutConfirm from '../api/checkout-confirm.js';
 import leaderboard from '../api/leaderboard.js';
 import presence from '../api/presence.js';
 import duels from '../api/duels.js';
+import house from '../api/house.js';
 
 function localApi(): Plugin {
   const attach = (server: { middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void } }) => {
@@ -23,7 +24,9 @@ function localApi(): Plugin {
               ? presence
               : route.startsWith('/api/duels')
                 ? duels
-                : null;
+                : route.startsWith('/api/house')
+                  ? house
+                  : null;
       if (!handler) return next();
       const chunks: Buffer[] = [];
       req.on('data', (chunk: Buffer) => chunks.push(chunk));

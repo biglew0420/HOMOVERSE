@@ -1,4 +1,4 @@
-import { formatGc, formatSc, stakingBonusCents, userBalances } from '@sweep';
+import { HGC_DISCLAIMER, formatHgc, formatSc, stakingBonusCents, userBalances } from '@sweep';
 import { theme } from '../../lib/theme';
 import { useSweep } from './SweepProvider';
 
@@ -23,8 +23,9 @@ export function CurrencyBar() {
   return (
     <div data-testid="currency-toggle" className="vault-currency" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', pointerEvents: 'auto' }}>
       <button type="button" data-testid="gc-balance" aria-pressed={snap.profile.currency === 'GC'} style={{ ...chip, color: theme.goldBright, outline: snap.profile.currency === 'GC' ? `2px solid ${theme.goldBright}` : undefined }} onClick={() => sweep.setCurrency('GC')}>
-        Gold Coins {formatGc(balances.gc)}
+        HOMO Gold {formatHgc(balances.gc)}
       </button>
+      <span data-testid="hgc-disclaimer" style={{ fontSize: 11, color: theme.cream }}>HGC is fun-only and separate from on-chain HomoToken.</span>
       <button type="button" data-testid="sc-balance" aria-pressed={snap.profile.currency === 'SC'} style={{ ...chip, outline: snap.profile.currency === 'SC' ? `2px solid ${theme.blush}` : undefined }} onClick={() => sweep.setCurrency('SC')}>
         Sweeps Coins {formatSc(balances.scUnplayed + balances.scRedeemable)}
       </button>

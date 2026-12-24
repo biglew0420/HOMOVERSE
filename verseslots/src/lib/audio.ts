@@ -118,6 +118,36 @@ class DemoAudio {
     this.blip(987.77, 0.4, 0.05, 'triangle', 0.32);
   }
 
+  pegHit() {
+    this.blip(880, 0.04, 0.04, 'square');
+  }
+
+  bucketHit() {
+    this.blip(196, 0.12, 0.07, 'triangle');
+    this.blip(392, 0.16, 0.05, 'sine', 0.04);
+  }
+
+  cascadePop() {
+    this.blip(640, 0.07, 0.05, 'triangle');
+    this.blip(420, 0.08, 0.04, 'sine', 0.03);
+  }
+
+  bumper() {
+    this.blip(980, 0.08, 0.06, 'square');
+    this.blip(1320, 0.1, 0.04, 'sine', 0.03);
+  }
+
+  bingoDrop() {
+    this.blip(240, 0.1, 0.06, 'triangle');
+    this.blip(180, 0.12, 0.04, 'sine', 0.04);
+  }
+
+  coinShower() {
+    this.blip(880, 0.08, 0.05, 'triangle');
+    this.blip(1174, 0.1, 0.04, 'sine', 0.05);
+    this.blip(1568, 0.12, 0.03, 'sine', 0.1);
+  }
+
   private maybeChime() {
     if (!this.started || this.muted || !this.nearLounge) return;
     const now = performance.now();

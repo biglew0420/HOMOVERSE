@@ -1,14 +1,33 @@
-export { DEMO_BANNER, DEMO_PAYOUT_STOP, HOUSE_BANNER, PAYOUT_HOLD_NOTE, HOMO_TOKEN, NPP_DISCLAIMER, defaultConfig, effectiveStakingCap, formatGc, formatSc, freePathWeeklySc, maxPackageBonus, weekKey } from './config';
+export { DEMO_BANNER, DEMO_PAYOUT_STOP, HOUSE_BANNER, HGC_DISCLAIMER, PAYOUT_HOLD_NOTE, HOMO_TOKEN, NPP_DISCLAIMER, defaultConfig, effectiveStakingCap, formatGc, formatHgc, formatSc, freePathWeeklySc, maxPackageBonus, weekKey } from './config';
 export type { Currency, PackageDef, SweepConfig } from './config';
 export { hmacSha256Hex, sha256Hex } from './hash';
 export { crashPoint, diceOutcome, minePositions, minesMultiplier, plinkoExpectedReturn, plinkoMultipliers, resolveCrash, resolveDice, resolvePlinko } from './games';
 export type { CrashParams, DiceParams, MinesParams, PlinkoParams } from './games';
+export {
+  BONUS_PLINKO_ROWS,
+  CASCADE_MULTIPLIERS,
+  HOMO_ELVES_POCKETS,
+  MAX_CASCADES,
+  REGULARS_PICKS,
+  bonusBallAward,
+  evaluateTumble,
+  freeSpinAward,
+  plinkoPathFromFloats,
+  resolveBonusPlinkoDrop,
+  resolveTitleSpin,
+  resolveTumbleSpin,
+  shufflePicks,
+  titleFloatCount,
+  tumbleFloatCount,
+  tumbleGrid,
+} from './cascade';
+export type { BonusPlinkoDrop, BonusPocket, CascadeStep, FreeSpinRound, GridCell, TumbleWin } from './cascade';
 export { DAILY_CHALLENGES, dayKey, ensureChallenges, freshChallenges } from './challenges';
 export type { ChallengeDef, ChallengeProgress, ChallengeState } from './challenges';
 export { currentRank, dailyBoard, emptyLeaderboard, hasPlayedToday, rankedBoard, weeklyBoard } from './leaderboard';
 export type { BoardRow, BoardScore, LeaderboardState, PlayerEntry, RankMetric, RankedRow } from './leaderboard';
-export { JACKPOT_SEED, JACKPOT_TIERS, SLOT_STAKES, SLOT_TITLES, slotById, resolveSlotSpin, settleHold } from './slots';
-export type { CoinCell, JackpotMeters, JackpotTier, SlotGrid, SlotKind, SlotSpinResult, SlotTitle } from './slots';
+export { HIGH_ROLLER_STAKES, JACKPOT_SEED, JACKPOT_TIERS, SLOT_STAKES, SLOT_TITLES, slotById, resolveSlotSpin, settleHold, pickSymbol, slotFloatCount } from './slots';
+export type { CoinCell, JackpotMeters, JackpotTier, SlotBonusKind, SlotGrid, SlotKind, SlotSpinResult, SlotTitle, TumblePay } from './slots';
 export { HOUSE, Ledger, accountCurrency, assertEntry, journalTotals, loadLedger, splitScStake, summed, userBalances } from './ledger';
 export type { Account, Balances, JournalEntry, Line } from './ledger';
 export { applyScPlaythrough, openLot } from './playthrough';
@@ -20,6 +39,35 @@ export type { PayoutPort, PayoutResult, RedemptionStatus } from './redemption';
 export { createFair, drawFloats, messageFor, rollFloat, verifyRoll } from './rng';
 export type { FairState, VerifiedRoll } from './rng';
 export { SweepError, SweepSession, MOCK_ADDRESS } from './session';
-export type { AmoeRequest, BetRecord, OpenHold, OpenMines, PaidPurchase, Profile, RedemptionRecord, SessionSnapshot } from './session';
+export type { AmoeRequest, BetRecord, OpenBonus, OpenHold, OpenMines, PaidPurchase, Profile, RedemptionRecord, SessionSnapshot } from './session';
 export { decideStakingCredit, stakingBonusCents } from './staking';
 export type { StakingCreditDecision } from './staking';
+export {
+  BET_TIERS,
+  ELF_IDS,
+  GAME_TIER,
+  HOUSE_RTP,
+  MAX_PAYOUT_MULT,
+  POOL_BOOST_HGC,
+  POOL_BOOST_SC,
+  assertStake,
+  bingoCalls,
+  bingoWin,
+  blackjackValue,
+  capPayout,
+  dealBingoCard,
+  fillElfBags,
+  loungePlinkoFloats,
+  minStake,
+  poolContribution,
+  raffleTicketsFor,
+  resolveBingo,
+  resolveBlackjack,
+  resolveComedySpin,
+  resolveLoungePlinko,
+  resolvePennySlots,
+  resolveScratch,
+  surpriseJackpotDrop,
+  weekendWindow,
+} from './lounge';
+export type { BetTier, BingoCard, ElfId, LiveBall, LoungeGameId, PlinkoVariant } from './lounge';

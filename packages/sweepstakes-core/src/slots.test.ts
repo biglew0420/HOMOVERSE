@@ -27,11 +27,13 @@ function adult(seed = 4) {
 
 describe('slot catalog', () => {
   it('ships classic, video, hold-and-win, and jackpot titles', () => {
-    expect(SLOT_TITLES.length).toBeGreaterThanOrEqual(12);
+    expect(SLOT_TITLES.length).toBeGreaterThanOrEqual(16);
     expect(SLOT_TITLES.some((title) => title.kind === 'classic')).toBe(true);
     expect(SLOT_TITLES.some((title) => title.kind === 'hold')).toBe(true);
     expect(SLOT_TITLES.some((title) => title.kind === 'jackpot')).toBe(true);
+    expect(SLOT_TITLES.some((title) => title.kind === 'cascade')).toBe(true);
     expect(slotById('vault-coin-lock')?.coin).toBe('coin');
+    expect(slotById('homo-elves')?.bonusMark).toBe('ornament');
   });
 
   it('pays a full hold grid the locked values plus grand', () => {

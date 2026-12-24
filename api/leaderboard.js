@@ -3,8 +3,8 @@ import {
   parseBoardQuery,
   parseUpsertPayload,
   rankedBoard,
-} from './leaderboard-core.js';
-import { createBlobLeaderboardStore, upsertPlayerRecord } from './leaderboard-store.js';
+} from '../server/leaderboard-core.js';
+import { createBlobLeaderboardStore, upsertPlayerRecord } from '../server/leaderboard-store.js';
 
 function localPayload(extra = {}) {
   return {

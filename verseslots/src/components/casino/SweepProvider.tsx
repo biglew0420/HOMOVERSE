@@ -6,7 +6,10 @@ import {
   type BetRecord,
   type Currency,
   type GeoSignals,
+  type LoungeGameId,
+  type OpenBonus,
   type OpenHold,
+  type PlinkoVariant,
   type RedemptionStatus,
   type SessionSnapshot,
 } from '@sweep';
@@ -16,7 +19,7 @@ import { confirmCheckout } from '../../lib/sweepstakes/checkout';
 import { namedPlayerPayload, publishLeaderboardEntry } from '../../lib/sweepstakes/leaderboardSync';
 import { clearIdb, clearLocal, loadBest, persist, type Envelope } from '../../lib/sweepstakes/storage';
 
-type RunResult = BetRecord | OpenHold | AmoeRequest | { detail?: string } | { revealed: number[] } | { status: string } | null;
+type RunResult = BetRecord | OpenHold | OpenBonus | AmoeRequest | { detail?: string } | { revealed: number[] } | { status: string } | null;
 
 type SweepApi = {
   snap: SessionSnapshot | null;
@@ -36,14 +39,19 @@ type SweepApi = {
   requestAmoe: (packageId: string) => void;
   intakeAmoe: (code: string) => void;
   approveAmoe: (code: string) => void;
-  playSlot: (titleId: string, stake: number) => BetRecord | OpenHold | null;
+  playSlot: (titleId: string, stake: number) => BetRecord | OpenHold | OpenBonus | null;
   respinHold: () => BetRecord | OpenHold | null;
+  dropBonusBall: () => BetRecord | OpenBonus | null;
+  pickBonusCell: (index: number) => BetRecord | OpenBonus | null;
   claimChallenge: (id: string) => void;
   setPlayerName: (name: string) => void;
   submitIdentity: (legalName: string) => void;
   markIdentity: (status: 'approved' | 'rejected') => void;
   playDice: (stake: number, target: number) => void;
   playPlinko: (stake: number, rows: 8 | 12 | 16) => void;
+  playLounge: (game: LoungeGameId, stake: number, extra?: { variant?: PlinkoVariant; cards?: number; action?: 'stand' | 'hit'; boost?: boolean; comedy?: 'snail' | 'brunch' | 'groupchat' }) => BetRecord | null;
+  joinWeekendRace: () => void;
+  claimAmoeRaffle: () => void;
   playCrash: (stake: number, cashoutAt: number) => void;
   startMines: (stake: number, mineCount: number) => void;
   revealMine: (tile: number) => void;
@@ -192,9 +200,12 @@ export function SweepProvider({ children }: { children: ReactNode }) {
     intakeAmoe: (code) => run((session) => session.intakeAmoe(code, Date.now())),
     approveAmoe: (code) => run((session) => session.approveAmoe(code, Date.now())),
     playSlot: (titleId, stake) => {
-      let result: BetRecord | OpenHold | null = null;
+      let result: BetRecord | OpenHold | OpenBonus | null = null;
       run((session) => {
         result = session.playSlot(titleId, stake, key(), Date.now());
+        if (result && 'kind' in result && (result.kind === 'plinko-drop' || result.kind === 'pick')) {
+          return { detail: result.kind === 'plinko-drop' ? 'Plinko Drop Bonus. Drop each ornament.' : 'Last Call. Pick three cards.' };
+        }
         return result && 'detail' in result ? result : { detail: 'Hold and win. Coins are locked. Respin to continue.' };
       });
       return result;
@@ -207,12 +218,38 @@ export function SweepProvider({ children }: { children: ReactNode }) {
       });
       return result;
     },
+    dropBonusBall: () => {
+      let result: BetRecord | OpenBonus | null = null;
+      run((session) => {
+        result = session.dropBonusBall(Date.now());
+        return result && 'detail' in result ? result : { detail: 'The ornament is still bouncing.' };
+      });
+      return result;
+    },
+    pickBonusCell: (index) => {
+      let result: BetRecord | OpenBonus | null = null;
+      run((session) => {
+        result = session.pickBonusCell(index, Date.now());
+        return result && 'detail' in result ? result : { detail: 'Last Call continues.' };
+      });
+      return result;
+    },
     claimChallenge: (id) => run((session) => { session.claimChallenge(id, Date.now()); }),
     setPlayerName: (name) => run((session) => session.setPlayerName(name)),
     submitIdentity: (legalName) => run((session) => session.submitIdentity(legalName, Date.now())),
     markIdentity: (status) => run((session) => session.markIdentity(status)),
     playDice: (stake, target) => run((session) => session.playDice(stake, { target }, key(), Date.now())),
     playPlinko: (stake, rows) => run((session) => session.playPlinko(stake, { rows }, key(), Date.now())),
+    playLounge: (game, stake, extra) => {
+      let result: BetRecord | null = null;
+      run((session) => {
+        result = session.playLounge(game, stake, key(), extra ?? {}, Date.now());
+        return result;
+      });
+      return result;
+    },
+    joinWeekendRace: () => run((session) => { session.joinWeekendRace(); }),
+    claimAmoeRaffle: () => run((session) => { session.claimAmoeRaffle(); }),
     playCrash: (stake, cashoutAt) => run((session) => session.playCrash(stake, { cashoutAt }, key(), Date.now())),
     startMines: (stake, mineCount) => run((session) => session.startMines(stake, { mineCount }, key(), Date.now())),
     revealMine: (tile) => run((session) => session.revealMine(tile)),

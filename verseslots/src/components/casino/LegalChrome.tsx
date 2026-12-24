@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { HOUSE_BANNER, NPP_DISCLAIMER } from '@sweep';
+import { HGC_DISCLAIMER, HOUSE_BANNER, NPP_DISCLAIMER } from '@sweep';
 
 const banner: CSSProperties = {
   position: 'fixed',
@@ -39,7 +39,7 @@ export function LegalChrome() {
   return (
     <>
       <div data-testid="house-banner" style={banner}>{HOUSE_BANNER}</div>
-      <footer data-testid="npp-footer" style={footer}>{NPP_DISCLAIMER}</footer>
+      <footer data-testid="npp-footer" style={footer}>{NPP_DISCLAIMER} {HGC_DISCLAIMER}</footer>
     </>
   );
 }
