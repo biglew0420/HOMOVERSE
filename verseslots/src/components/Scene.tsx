@@ -27,10 +27,12 @@ import type { Presence } from '../liveblocks';
 import { theme } from '../lib/theme';
 import { GuestThought } from './Npc';
 import type { HomovRankId } from '../lib/homov';
+import type { PlanetDef } from '../lib/planets';
+import { planetById } from '../lib/planets';
 
 export type NavGoal = { x: number; z: number; mode: 'walk' | 'jump'; yaw: number } | null;
 
-export type Other = Presence & { id: number };
+export type Other = Presence & { id: number | string };
 type Sim = { x: number; z: number };
 
 type Props = {
@@ -52,6 +54,7 @@ type Props = {
   onQualityDecline?: () => void;
   onQualityIncline?: () => void;
   onQualityFallback?: () => void;
+  planetId?: string;
 };
 
 function useKeys() {
@@ -258,7 +261,7 @@ function remoteStyle(color: string) {
 }
 
 
-function Lighting({ quality }: { quality: QualitySettings }) {
+function Lighting({ quality, planet }: { quality: QualitySettings; planet: PlanetDef }) {
   const { gl } = useThree();
   useEffect(() => {
     gl.toneMapping = quality.toneMapping === 'agx' ? AgXToneMapping : ACESFilmicToneMapping;
@@ -268,9 +271,9 @@ function Lighting({ quality }: { quality: QualitySettings }) {
   }, [gl, quality]);
   return (
     <>
-      <color attach="background" args={[theme.plum]} />
-      <fog attach="fog" args={['#3d2830', quality.env ? 20 : 14, quality.env ? 58 : 40]} />
-      <hemisphereLight args={['#f3d3b0', theme.plum, quality.env ? 0.32 : 0.7]} />
+      <color attach="background" args={[planet.sky]} />
+      <fog attach="fog" args={[planet.fog, quality.env ? 20 : 14, quality.env ? 58 : 40]} />
+      <hemisphereLight args={[planet.id === 'emerald-velvet' ? '#b8f0d4' : planet.id === 'solaris-gold' ? '#ffe2a0' : '#f3d3b0', planet.sky, quality.env ? 0.32 : 0.7]} />
       <ambientLight intensity={quality.env ? 0.1 : 0.28} />
       <mesh position={[0, 0.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[18, 26, 40]} />
@@ -300,7 +303,8 @@ function Lighting({ quality }: { quality: QualitySettings }) {
   );
 }
 
-export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav, onArrived, memberBadge, tagColor, rank, displayName, quality, autoQuality = true, onQualityDecline, onQualityIncline, onQualityFallback }: Props) {
+export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav, onArrived, memberBadge, tagColor, rank, displayName, quality, autoQuality = true, onQualityDecline, onQualityIncline, onQualityFallback, planetId = 'obsidian-prime' }: Props) {
+  const planet = planetById(planetId);
   const sim = useRef<Sim>({ x: me.x, z: me.z });
   useEffect(() => {
     lookInput.yaw = 0;
@@ -322,14 +326,14 @@ export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav,
       style={{ touchAction: 'none', width: '100%', height: '100%' }}
       gl={{ antialias: quality.antialias, powerPreference: 'high-performance', toneMappingExposure: quality.exposure }}
     >
-      <Lighting quality={quality} />
+      <Lighting quality={quality} planet={planet} />
       <AdaptiveQuality
         enabled={autoQuality}
         onDecline={() => onQualityDecline?.()}
         onIncline={() => onQualityIncline?.()}
         onFallback={() => onQualityFallback?.()}
       />
-      <DistrictView district={district} hotId={hotId} player={{ x: me.x, z: me.z }} rank={rank} quality={quality} />
+      <DistrictView district={district} hotId={hotId} player={{ x: me.x, z: me.z }} rank={rank} quality={quality} planet={planet} />
       <Mover setMe={setMe} sim={sim} district={district} locked={locked} nav={nav} onArrived={onArrived} />
       <FollowCam sim={sim} />
       <IdleThought sim={sim} locked={locked} />

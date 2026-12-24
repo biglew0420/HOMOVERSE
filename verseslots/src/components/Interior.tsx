@@ -92,6 +92,8 @@ export function Interior({
   onDressUp,
   onDance,
   onCasino,
+  onPortal,
+  onArena,
 }: {
   shopId: string;
   shopName: string;
@@ -106,6 +108,8 @@ export function Interior({
   onDressUp: () => void;
   onDance: () => void;
   onCasino: () => void;
+  onPortal: () => void;
+  onArena: () => void;
 }) {
   const copy: Record<string, { mood: string; detail: string; floor: string }> = {
     golden: {
@@ -148,6 +152,26 @@ export function Interior({
       detail: 'Gold Coins for entertainment. Sweeps Coins stay separate. No purchase necessary.',
       floor: '#100e14',
     },
+    'vip-lounge': {
+      mood: 'Low gold lamps, velvet banquettes, and a quieter high-roller salon.',
+      detail: 'The same Gold Coins and Sweeps Coins floor, dressed for the later planets.',
+      floor: '#140e10',
+    },
+    'planet-portal': {
+      mood: 'An observatory ring, a glass dome chart, and three house worlds.',
+      detail: 'Travel unlocks with level. Obsidian Prime is open. Emerald Velvet waits at Level 2. Solaris Gold waits at Level 3.',
+      floor: '#10141c',
+    },
+    'luxe-arcade': {
+      mood: 'A pavilion of lit cabinets, gold ribs, and a dance floor under the dome.',
+      detail: 'Slots lobby, themed reels, and the dance floor. No purchase necessary.',
+      floor: '#120c18',
+    },
+    'duel-arena': {
+      mood: 'A circular gold rail and two cabinets facing each other.',
+      detail: 'Walk up to a live online player on the plaza and send a 5-spin slot challenge.',
+      floor: '#16100c',
+    },
   };
   const roomCopy = copy[shopId] ?? copy.golden;
   return (
@@ -185,6 +209,11 @@ export function Interior({
           {shopId === 'members' && <Action testid="play-homo-bingo" onClick={onPlayBingo}>Play Homo Bingo</Action>}
           {shopId === 'homogap' && <Action testid="homogap-shop-link" href={HOMOGAP_SHOP_URL}>Shop homoGAP (opens in a new tab)</Action>}
           {shopId === 'vault' && <Action testid="enter-vault" onClick={onCasino}>Enter the floor</Action>}
+          {shopId === 'vip-lounge' && <Action testid="play-vip-slots" onClick={onSlots}>Open high-roller slots</Action>}
+          {shopId === 'planet-portal' && <Action testid="open-planet-portal" onClick={onPortal}>Open planet selector</Action>}
+          {shopId === 'luxe-arcade' && <Action testid="play-arcade-slots" onClick={onSlots}>Open slots floor</Action>}
+          {shopId === 'luxe-arcade' && <Action testid="open-arcade-dance" onClick={onDance}>Dance floor</Action>}
+          {shopId === 'duel-arena' && <Action testid="open-duel-panel" onClick={onArena}>Find a live rival</Action>}
         </div>
         {member && shopId === 'golden' && (
           <p style={{ position: 'relative', margin: 0, fontSize: 13, color: theme.gold }}>HOMO Member · {rank}</p>

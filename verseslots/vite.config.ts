@@ -4,18 +4,33 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import checkout from '../api/checkout.js';
 import checkoutConfirm from '../api/checkout-confirm.js';
+import presence from '../api/presence.js';
+import duels from '../api/duels.js';
 
-function localCheckoutApi(): Plugin {
+function localApi(): Plugin {
   const attach = (server: { middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void } }) => {
     server.middlewares.use((req, res, next) => {
       const url = req.url || '';
-      if (!url.startsWith('/api/checkout')) return next();
+      const route = url.split('?')[0];
+      const handler = route.startsWith('/api/checkout-confirm')
+        ? checkoutConfirm
+        : route.startsWith('/api/checkout')
+          ? checkout
+          : route.startsWith('/api/presence')
+            ? presence
+            : route.startsWith('/api/duels')
+              ? duels
+              : null;
+      if (!handler) return next();
       const chunks: Buffer[] = [];
       req.on('data', (chunk: Buffer) => chunks.push(chunk));
       req.on('end', () => {
         const raw = Buffer.concat(chunks).toString('utf8');
-        (req as { body?: unknown }).body = raw ? JSON.parse(raw) : {};
-        const handler = url.startsWith('/api/checkout-confirm') ? checkoutConfirm : checkout;
+        if (raw) {
+          try { (req as { body?: unknown }).body = JSON.parse(raw); } catch { (req as { body?: unknown }).body = {}; }
+        } else {
+          (req as { body?: unknown }).body = {};
+        }
         const fake = {
           status(code: number) { res.statusCode = code; return fake; },
           json(payload: unknown) {
@@ -28,7 +43,7 @@ function localCheckoutApi(): Plugin {
     });
   };
   return {
-    name: 'local-checkout-api',
+    name: 'local-homoverse-api',
     configureServer: attach,
     configurePreviewServer: attach,
   };
@@ -36,7 +51,7 @@ function localCheckoutApi(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss(), localCheckoutApi()],
+  plugins: [react(), tailwindcss(), localApi()],
   resolve: {
     alias: {
       '@sweep': path.resolve(__dirname, '../packages/sweepstakes-core/src/index.ts'),
