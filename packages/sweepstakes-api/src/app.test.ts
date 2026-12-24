@@ -21,7 +21,7 @@ describe('sweepstakes api', () => {
   it('plays a demo bet, keeps staking off, and has no conversion route', async () => {
     const app = await buildApp({ kv: new MemoryKv(), now: () => NOW, stakingBonusEnabled: false, fill: fill(4) });
     const health = await app.inject({ method: 'GET', url: '/health' });
-    expect(health.json()).toMatchObject({ ok: true, stakingBonusEnabled: false, payments: 'mock' });
+    expect(health.json()).toMatchObject({ ok: true, stakingBonusEnabled: false, payments: 'checkout' });
 
     await app.inject({ method: 'POST', url: '/v1/age', payload: { dob: '1990-01-01' } });
     const bet = await app.inject({

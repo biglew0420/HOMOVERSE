@@ -81,7 +81,7 @@ export async function buildApp(options: BuildOptions = {}): Promise<FastifyInsta
     ok: true,
     mode: 'demo',
     stakingBonusEnabled: config.stakingBonusEnabled,
-    payments: 'mock',
+    payments: 'checkout',
     kyc: 'mock',
     geoip: 'mock',
   }));
@@ -122,14 +122,16 @@ export async function buildApp(options: BuildOptions = {}): Promise<FastifyInsta
     return { balances: session.balances() };
   }));
 
-  app.post('/v1/packages/mock-checkout', async (request) => {
-    const body = request.body as { packageId?: string };
-    const receipt = await payments.checkout({ userId: 'demo', packageId: String(body.packageId ?? '') });
-    const balances = await mutate((session) => {
-      session.mockCheckout(String(body.packageId), now());
-      return session.balances();
+  app.post('/v1/packages/mock-checkout', async () => {
+    throw new SweepError('payment', 'Gold Coin stacks credit only after a confirmed checkout.');
+  });
+
+  app.post('/v1/packages/confirm', async (request) => {
+    const body = request.body as { packageId?: string; paymentId?: string };
+    return mutate((session) => {
+      session.creditPaidPackage(String(body.packageId), String(body.paymentId ?? ''), now());
+      return { balances: session.balances(), purchases: session.purchases };
     });
-    return { receipt, balances };
   });
 
   app.post('/v1/amoe/request', async (request) => {

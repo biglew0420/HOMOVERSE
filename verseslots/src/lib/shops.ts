@@ -30,7 +30,7 @@ export const SHOPS: ShopDef[] = [
     material: 'stone',
     signColor: theme.goldTrim,
     awningColor: theme.blush,
-    searchHint: 'Golden Hour reels',
+    searchHint: 'Slots floor · Golden Hour reels',
   },
   {
     id: 'tailor',
@@ -108,7 +108,7 @@ export const SHOPS: ShopDef[] = [
     material: 'stone',
     signColor: theme.goldTrim,
     awningColor: theme.coolRose,
-    searchHint: 'Pride, Leather & Gold, Drag Diva reels · dance floor',
+    searchHint: 'Slots lobby · hold and win · jackpots · dance floor',
   },
   {
     id: 'vault',
@@ -119,7 +119,7 @@ export const SHOPS: ShopDef[] = [
     material: 'stone',
     signColor: theme.goldTrim,
     awningColor: theme.mauve,
-    searchHint: 'Dice, Mines, Plinko, Crash',
+    searchHint: 'Slots, Dice, Mines, Plinko, Crash, challenges, leaderboard',
   },
 ];
 

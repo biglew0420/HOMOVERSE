@@ -1,10 +1,25 @@
+import { bumpChallenge, challengeById, ensureChallenges, type ChallengeState } from './challenges';
 import { PAYOUT_HOLD_NOTE, weekKey, type Currency, type SweepConfig } from './config';
 import { minePositions, minesMultiplier, payoutUnits, resolveCrash, resolveDice, resolvePlinko, type CrashParams, type DiceParams, type MinesParams, type PlinkoParams } from './games';
 import { HOUSE, Ledger, loadLedger, splitScStake, userBalances, type JournalEntry } from './ledger';
+import { addScore, emptyLeaderboard, hasPlayedToday, type LeaderboardState } from './leaderboard';
 import { applyScPlaythrough, openLot, type PlaythroughLot } from './playthrough';
 import { ageAllowed, canPlayNow, evaluateGeofence, noteDevice, redemptionVelocity, type GeoSignals, type SarStub } from './policy';
 import { assertTransition, demoPayout, holdsFunds, type PayoutPort, type RedemptionStatus } from './redemption';
 import { createFair, drawFloats, type FairState } from './rng';
+import {
+  contributeJackpots,
+  emptyJackpots,
+  holdRespinFloatCount,
+  respinHoldGrid,
+  resolveSlotSpin,
+  settleHold,
+  slotById,
+  slotFloatCount,
+  type CoinCell,
+  type JackpotMeters,
+  type SlotGrid,
+} from './slots';
 import { decideStakingCredit, stakingBonusCents } from './staking';
 
 export class SweepError extends Error {
@@ -36,7 +51,7 @@ export type RedemptionRecord = {
 
 export type BetRecord = {
   idempotencyKey: string;
-  game: 'dice' | 'plinko' | 'crash' | 'mines';
+  game: 'dice' | 'plinko' | 'crash' | 'mines' | 'slots';
   currency: Currency;
   stake: number;
   payout: number;
@@ -46,6 +61,27 @@ export type BetRecord = {
   floats: number[];
   detail: string;
   public: unknown;
+};
+
+export type OpenHold = {
+  id: string;
+  titleId: string;
+  currency: Currency;
+  stake: number;
+  grid: SlotGrid;
+  coins: Array<CoinCell | null>;
+  respinsLeft: number;
+  linePayout: number;
+  nonce: number;
+  clientSeed: string;
+  serverSeedHash: string;
+  idempotencyKey: string;
+};
+
+export type PaidPurchase = {
+  paymentId: string;
+  packageId: string;
+  creditedAt: number;
 };
 
 export type OpenMines = {
@@ -81,6 +117,8 @@ export type Profile = {
   mockStaked: string;
   currency: Currency;
   stakingBonusEnabled: boolean;
+  legalName: string;
+  playerName: string;
 };
 
 export type RevealedSeed = { serverSeed: string; serverSeedHash: string; nonceReached: number };
@@ -94,6 +132,11 @@ export type SessionSnapshot = {
   revealed: RevealedSeed[];
   bets: BetRecord[];
   openMines: OpenMines | null;
+  openHold: OpenHold | null;
+  jackpots: { GC: JackpotMeters; SC: JackpotMeters };
+  challenges: ChallengeState;
+  leaderboard: LeaderboardState;
+  purchases: PaidPurchase[];
   amoe: AmoeRequest[];
   redemptions: RedemptionRecord[];
   sar: SarStub[];
@@ -118,6 +161,11 @@ export class SweepSession {
   revealed: RevealedSeed[];
   bets: BetRecord[];
   openMines: OpenMines | null;
+  openHold: OpenHold | null;
+  jackpots: { GC: JackpotMeters; SC: JackpotMeters };
+  challenges: ChallengeState;
+  leaderboard: LeaderboardState;
+  purchases: PaidPurchase[];
   amoe: AmoeRequest[];
   redemptions: RedemptionRecord[];
   sar: SarStub[];
@@ -134,6 +182,11 @@ export class SweepSession {
     this.revealed = clone(snapshot?.revealed ?? []);
     this.bets = clone(snapshot?.bets ?? []);
     this.openMines = clone(snapshot?.openMines ?? null);
+    this.openHold = clone(snapshot?.openHold ?? null);
+    this.jackpots = clone(snapshot?.jackpots ?? { GC: emptyJackpots('GC'), SC: emptyJackpots('SC') });
+    this.challenges = ensureChallenges(snapshot?.challenges, Date.now());
+    this.leaderboard = clone(snapshot?.leaderboard ?? emptyLeaderboard());
+    this.purchases = clone(snapshot?.purchases ?? []);
     this.amoe = clone(snapshot?.amoe ?? []);
     this.redemptions = clone(snapshot?.redemptions ?? []);
     this.sar = clone(snapshot?.sar ?? []);
@@ -149,13 +202,19 @@ export class SweepSession {
       lastContestAt: null,
       lastPackageAt: {},
       lastAmoeAt: {},
-      deviceId: 'device-demo',
+      deviceId: 'device-local',
       mockConnected: false,
       mockAddress: null,
       mockStaked: '0',
       currency: 'GC',
       stakingBonusEnabled: false,
+      legalName: '',
+      playerName: '',
     });
+    this.profile.legalName = this.profile.legalName ?? '';
+    this.profile.playerName = this.profile.playerName ?? '';
+    if (!this.jackpots.GC) this.jackpots.GC = emptyJackpots('GC');
+    if (!this.jackpots.SC) this.jackpots.SC = emptyJackpots('SC');
   }
 
   static create(userId: string, config: SweepConfig, fill: (size: number) => Uint8Array, now = Date.now()): SweepSession {
@@ -181,6 +240,11 @@ export class SweepSession {
       revealed: clone(this.revealed),
       bets: clone(this.bets),
       openMines: clone(this.openMines),
+      openHold: clone(this.openHold),
+      jackpots: clone(this.jackpots),
+      challenges: clone(this.challenges),
+      leaderboard: clone(this.leaderboard),
+      purchases: clone(this.purchases),
       amoe: clone(this.amoe),
       redemptions: clone(this.redemptions),
       sar: clone(this.sar),
@@ -230,6 +294,27 @@ export class SweepSession {
     this.profile.kyc = 'pending';
   }
 
+  submitIdentity(legalName: string, now = Date.now()) {
+    this.assertGate(now);
+    const name = legalName.trim().slice(0, 80);
+    if (name.length < 2) throw new SweepError('kyc', 'Enter the legal name for the identity review.');
+    this.profile.legalName = name;
+    this.profile.kyc = 'pending';
+  }
+
+  setPlayerName(name: string) {
+    const next = name.trim().slice(0, 24);
+    this.profile.playerName = next;
+    this.leaderboard.playerName = next;
+  }
+
+  markIdentity(status: 'approved' | 'rejected') {
+    if (this.profile.kyc !== 'pending' && this.profile.kyc !== 'approved') {
+      throw new SweepError('kyc', 'Submit the identity review before a decision.');
+    }
+    this.profile.kyc = status;
+  }
+
   coolOff(hours: number, now = Date.now()) {
     if (![24, 72, 168].includes(hours)) throw new SweepError('cooloff', 'Cool-off is 24 hours, 72 hours, or 7 days.');
     const until = now + hours * 60 * 60 * 1000;
@@ -273,6 +358,7 @@ export class SweepSession {
   }
 
   claimDaily(now = Date.now()) {
+    this.rollDay(now);
     this.assertGate(now);
     this.assertCooldown(this.profile.lastDailyAt, now, 'Daily reload is available 24 hours after the last claim.');
     this.grantGc('daily', this.config.gcDaily, `daily:${this.userId}:${now}`, now);
@@ -289,6 +375,8 @@ export class SweepSession {
 
   claimLeaderboard(now = Date.now()) {
     this.assertGate(now);
+    this.rollDay(now);
+    if (!hasPlayedToday(this.leaderboard, now)) throw new SweepError('leaderboard', 'Play a round today before claiming the leaderboard grant.');
     this.assertCooldown(this.profile.lastLeaderboardAt, now, 'This leaderboard grant was already claimed in this window.');
     this.grantGc('leaderboard', this.config.gcLeaderboard, `leaderboard:${this.userId}:${now}`, now);
     this.profile.lastLeaderboardAt = now;
@@ -302,13 +390,23 @@ export class SweepSession {
   }
 
   mockCheckout(packageId: string, now = Date.now()) {
-    this.assertGate(now);
+    throw new SweepError('payment', 'Gold Coin stacks credit only after a confirmed checkout.');
+  }
+
+  creditPaidPackage(packageId: string, paymentId: string, now = Date.now()) {
+    const id = paymentId.trim();
+    if (!id) throw new SweepError('payment', 'A confirmed payment id is required before coins are credited.');
+    if (this.purchases.some((item) => item.paymentId === id) || this.ledger.has(`pay:${id}`)) {
+      return this.purchases.find((item) => item.paymentId === id) ?? { paymentId: id, packageId, creditedAt: now };
+    }
     const pkg = this.packageById(packageId);
-    this.assertCooldown(this.profile.lastPackageAt[packageId] ?? null, now, 'That house stack was already claimed in this 24-hour window. No charge is ever made.');
-    const key = `package:${this.userId}:${packageId}:${now}`;
+    const key = `pay:${id}`;
     this.grantGc('gc_package', pkg.gc, key, now);
     this.grantSc('package_bonus', pkg.bonusSc, `${key}:bonus`, now);
+    const record = { paymentId: id, packageId, creditedAt: now };
+    this.purchases.push(record);
     this.profile.lastPackageAt[packageId] = now;
+    return record;
   }
 
   requestAmoe(packageId: string, now = Date.now(), fill: (size: number) => Uint8Array) {
@@ -355,6 +453,125 @@ export class SweepSession {
     return this.playInstant('dice', stake, idempotencyKey, now, 1, (floats) => resolveDice(floats[0], stake, params, this.config.rtp));
   }
 
+  playSlot(titleId: string, stake: number, idempotencyKey: string, now = Date.now()): BetRecord | OpenHold {
+    const prior = this.bets.find((bet) => bet.idempotencyKey === idempotencyKey);
+    if (prior) return prior;
+    if (this.openHold && this.openHold.idempotencyKey === idempotencyKey) return this.openHold;
+    this.assertGate(now);
+    this.rollDay(now);
+    if (this.openHold) throw new SweepError('slots', 'Finish the open hold-and-win feature first.');
+    const title = slotById(titleId);
+    if (!title) throw new SweepError('slots', 'Unknown slot title.');
+    const currency = this.profile.currency;
+    const floats = drawFloats(this.fair, slotFloatCount(title));
+    const meters = this.jackpots[currency];
+    const resolved = resolveSlotSpin(title, floats, stake, meters);
+    const nonce = this.fair.nonce;
+    const clientSeed = this.fair.clientSeed;
+    const serverSeedHash = this.fair.serverSeedHash;
+    const fromUnplayed = this.takeStake(currency, stake, `${idempotencyKey}:stake`, now);
+    this.fair.nonce += 1;
+    if (currency === 'SC') this.progress(fromUnplayed, stake, `${idempotencyKey}:unlock`, now);
+    this.jackpots[currency] = contributeJackpots(this.jackpots[currency], stake);
+    this.notePlay(currency, stake, 0, true, now);
+    this.bump('spin-slots');
+    if (currency === 'SC') this.bump('sweeps-play');
+    if (resolved.holdTriggered) {
+      this.openHold = {
+        id: idempotencyKey,
+        titleId,
+        currency,
+        stake,
+        grid: resolved.grid,
+        coins: resolved.coins,
+        respinsLeft: 3,
+        linePayout: resolved.linePayout,
+        nonce,
+        clientSeed,
+        serverSeedHash,
+        idempotencyKey,
+      };
+      return this.openHold;
+    }
+    if (resolved.jackpotWon) {
+      this.jackpots[currency] = { ...this.jackpots[currency], [resolved.jackpotWon]: emptyJackpots(currency)[resolved.jackpotWon] };
+      this.bump('jackpot-hit');
+    }
+    if (resolved.payout > 0) this.pay(currency, resolved.payout, `${idempotencyKey}:payout`, now);
+    this.notePlay(currency, 0, resolved.payout, false, now);
+    const record: BetRecord = {
+      idempotencyKey,
+      game: 'slots',
+      currency,
+      stake,
+      payout: resolved.payout,
+      nonce,
+      clientSeed,
+      serverSeedHash,
+      floats,
+      detail: `${title.name}. ${resolved.detail}`,
+      public: { titleId, grid: resolved.grid, lineWins: resolved.lineWins, jackpotWon: resolved.jackpotWon, coins: resolved.coins },
+    };
+    this.bets.push(record);
+    return record;
+  }
+
+  respinHold(now = Date.now()): OpenHold | BetRecord {
+    const hold = this.openHold;
+    if (!hold) throw new SweepError('slots', 'There is no open hold-and-win feature.');
+    this.assertGate(now);
+    const title = slotById(hold.titleId);
+    if (!title) throw new SweepError('slots', 'Unknown slot title.');
+    const floats = drawFloats(this.fair, holdRespinFloatCount(title, hold.coins));
+    this.fair.nonce += 1;
+    const spun = respinHoldGrid(title, hold.coins, floats, hold.stake);
+    hold.grid = spun.grid;
+    hold.coins = spun.coins;
+    hold.respinsLeft = spun.landed > 0 ? 3 : hold.respinsLeft - 1;
+    const filled = hold.coins.every(Boolean);
+    if (!filled && hold.respinsLeft > 0) return hold;
+    const settled = settleHold(hold.coins, this.jackpots[hold.currency]);
+    const payout = hold.linePayout + settled.payout;
+    if (settled.jackpotWon) {
+      this.jackpots[hold.currency] = { ...this.jackpots[hold.currency], [settled.jackpotWon]: emptyJackpots(hold.currency)[settled.jackpotWon] };
+      this.bump('jackpot-hit');
+    }
+    if (payout > 0) this.pay(hold.currency, payout, `${hold.idempotencyKey}:payout`, now);
+    this.notePlay(hold.currency, 0, payout, false, now);
+    this.bump('hold-feature');
+    const record: BetRecord = {
+      idempotencyKey: hold.idempotencyKey,
+      game: 'slots',
+      currency: hold.currency,
+      stake: hold.stake,
+      payout,
+      nonce: hold.nonce,
+      clientSeed: hold.clientSeed,
+      serverSeedHash: hold.serverSeedHash,
+      floats,
+      detail: `${title.name}. ${settled.detail}`,
+      public: { titleId: hold.titleId, grid: hold.grid, coins: hold.coins, hold: true, jackpotWon: settled.jackpotWon },
+    };
+    this.openHold = null;
+    this.bets.push(record);
+    return record;
+  }
+
+  claimChallenge(id: string, now = Date.now()) {
+    this.assertGate(now);
+    this.rollDay(now);
+    const def = challengeById(id);
+    const item = this.challenges.items.find((row) => row.id === id);
+    if (!def || !item) throw new SweepError('challenge', 'Unknown daily challenge.');
+    if (item.progress < def.target) throw new SweepError('challenge', 'That challenge is not finished yet.');
+    if (item.claimed) throw new SweepError('challenge', 'That challenge reward was already claimed.');
+    const key = `challenge:${this.userId}:${this.challenges.day}:${id}`;
+    if (def.rewardCurrency === 'GC') this.grantGc('challenge', def.rewardAmount, key, now);
+    else this.grantSc('challenge', def.rewardAmount, key, now);
+    item.claimed = true;
+    return item;
+  }
+
   playPlinko(stake: number, params: PlinkoParams, idempotencyKey: string, now = Date.now()) {
     return this.playInstant('plinko', stake, idempotencyKey, now, params.rows, (floats) => resolvePlinko(floats, stake, params, this.config.rtp));
   }
@@ -371,6 +588,10 @@ export class SweepSession {
     const currency = this.profile.currency;
     const fromUnplayed = this.takeStake(currency, stake, `${idempotencyKey}:stake`, now);
     if (currency === 'SC') this.progress(fromUnplayed, stake, `${idempotencyKey}:unlock`, now);
+    this.rollDay(now);
+    this.notePlay(currency, stake, 0, false, now);
+    this.bump('vault-tables');
+    if (currency === 'SC') this.bump('sweeps-play');
     const floats = drawFloats(this.fair, params.mineCount);
     const round: OpenMines = {
       id: idempotencyKey,
@@ -506,6 +727,7 @@ export class SweepSession {
     const round = this.openMines;
     if (!round || round.cashed) throw new SweepError('mines', 'There is no open Mines round.');
     if (payout > 0) this.pay(round.currency, payout, `${round.idempotencyKey}:payout`, Date.now());
+    this.notePlay(round.currency, 0, payout, false, Date.now());
     const record: BetRecord = {
       idempotencyKey: round.idempotencyKey,
       game: 'mines',
@@ -541,6 +763,7 @@ export class SweepSession {
     const prior = this.bets.find((bet) => bet.idempotencyKey === idempotencyKey);
     if (prior) return prior;
     this.assertGate(now);
+    this.rollDay(now);
     const currency = this.profile.currency;
     const balances = this.balances();
     const available = currency === 'GC' ? balances.gc : balances.scUnplayed + balances.scRedeemable;
@@ -555,6 +778,9 @@ export class SweepSession {
     this.fair.nonce += 1;
     if (currency === 'SC') this.progress(fromUnplayed, stake, `${idempotencyKey}:unlock`, now);
     if (resolved.payout > 0) this.pay(currency, resolved.payout, `${idempotencyKey}:payout`, now);
+    this.notePlay(currency, stake, resolved.payout, false, now);
+    this.bump('vault-tables');
+    if (currency === 'SC') this.bump('sweeps-play');
     const record: BetRecord = {
       idempotencyKey,
       game,
@@ -570,6 +796,24 @@ export class SweepSession {
     };
     this.bets.push(record);
     return record;
+  }
+
+  private rollDay(now: number) {
+    this.challenges = ensureChallenges(this.challenges, now);
+  }
+
+  private bump(id: string) {
+    this.challenges = bumpChallenge(this.challenges, id);
+  }
+
+  private notePlay(currency: Currency, stake: number, win: number, slot: boolean, now: number) {
+    this.leaderboard = addScore(this.leaderboard, now, {
+      win,
+      scWagered: currency === 'SC' ? stake : 0,
+      gcWagered: currency === 'GC' ? stake : 0,
+      slotSpins: slot ? 1 : 0,
+      rounds: stake > 0 ? 1 : 0,
+    });
   }
 
   private progress(fromUnplayed: number, stake: number, key: string, now: number) {

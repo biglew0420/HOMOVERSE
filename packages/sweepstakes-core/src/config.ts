@@ -5,6 +5,8 @@ export type PackageDef = {
   gc: number;
   bonusSc: number;
   label: string;
+  /** Test-mode checkout price in US cents. Live charges stay off until counsel and a live key are approved. */
+  usdCents: number;
 };
 
 /** Demo policy numbers. Counsel has to replace these before any real launch. */
@@ -44,7 +46,7 @@ export const NPP_DISCLAIMER =
 
 export const HOUSE_BANNER = 'HOMOVERSE  ·  SOCIAL PLAY';
 
-export const PAYOUT_HOLD_NOTE = 'This floor does not send a cash payout. Sweeps Coins stay on this device.';
+export const PAYOUT_HOLD_NOTE = 'A payout provider is not connected. Sweeps Coins stay on this account and no money is sent.';
 
 /** @deprecated Use HOUSE_BANNER. Kept so older imports still resolve. */
 export const DEMO_BANNER = HOUSE_BANNER;
@@ -67,8 +69,8 @@ export function defaultConfig(): SweepConfig {
     scPerMillionHomoPerWeek: 100,
     stakingWeeklyCap: 1_000_000,
     packages: [
-      { id: 'salon', gc: 5_000, bonusSc: 100, label: 'Salon stack' },
-      { id: 'house', gc: 20_000, bonusSc: 200, label: 'House stack' },
+      { id: 'salon', gc: 5_000, bonusSc: 100, label: 'Salon stack', usdCents: 499 },
+      { id: 'house', gc: 20_000, bonusSc: 200, label: 'House stack', usdCents: 1999 },
     ],
     redemptionMinSc: 100,
     redemptionMaxSc: 5000,

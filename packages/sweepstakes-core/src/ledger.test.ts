@@ -141,7 +141,7 @@ describe('redemption state machine', () => {
     const stopped = session.attemptPayout(pending.id, demoPayout, NOW);
     expect(stopped.result).toEqual({ ok: false, reason: 'demo_only' });
     expect(stopped.record.status).toBe('PROCESSING_PAYOUT');
-    expect(stopped.record.payoutNote).toBe('This floor does not send a cash payout. Sweeps Coins stay on this device.');
+    expect(stopped.record.payoutNote).toBe('A payout provider is not connected. Sweeps Coins stay on this account and no money is sent.');
     expect(session.balances().scPayable).toBe(100);
     session.advanceRedemption(pending.id, 'REJECTED', NOW);
     expect(session.balances().scPayable).toBe(0);

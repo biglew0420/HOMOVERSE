@@ -276,7 +276,7 @@ export function SlotMachine({ name, credits, epoch, onSpend, onPayout, onClose }
         </button>
       </div>
       <p className="rules" data-testid="disclaimer">
-        House credits are not HOMO tokens. No cash value, no prizes, no cashout. Not purchasable, transferable, or redeemable.
+        Lounge credits are separate from Gold Coins and Sweeps Coins. The slots floor uses those casino balances.
         {credits < DEMO_STAKE ? ' No house credits left. Reset this device for another free grant.' : ' Odds are house math, not certified.'}
         <span data-testid="low-balance" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>{credits < DEMO_STAKE ? 'empty' : 'ok'}</span>
       </p>

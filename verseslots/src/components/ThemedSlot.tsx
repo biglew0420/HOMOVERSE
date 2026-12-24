@@ -187,7 +187,7 @@ export function ThemedSlot({ machine, credits, epoch, fx, onSpend, onPayout, onC
           </ul>
         </details>
         <p data-testid="disclaimer" style={{ fontSize: 11, margin: '8px 0 0', opacity: 0.85 }}>
-          House credits only. No cash value, no prizes, no cashout. Not purchasable, transferable, or redeemable. Free play for fun.
+          Lounge reels use the local lounge balance. The slots floor uses Gold Coins and Sweeps Coins.
         </p>
       </div>
     </div>
