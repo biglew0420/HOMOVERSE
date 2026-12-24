@@ -91,6 +91,33 @@ class DemoAudio {
     this.blip(588, 0.1, 0.06, 'sine', 0.05);
   }
 
+  spin() {
+    this.blip(180, 0.18, 0.06, 'sawtooth');
+    this.blip(240, 0.16, 0.04, 'triangle', 0.04);
+  }
+
+  reelStop() {
+    this.blip(320, 0.08, 0.07, 'square');
+  }
+
+  coinLock() {
+    this.blip(740, 0.1, 0.08, 'triangle');
+    this.blip(980, 0.12, 0.05, 'sine', 0.05);
+  }
+
+  win() {
+    this.blip(523.25, 0.16, 0.07, 'sine');
+    this.blip(659.25, 0.18, 0.06, 'sine', 0.08);
+    this.blip(783.99, 0.22, 0.05, 'sine', 0.16);
+  }
+
+  jackpot() {
+    this.blip(392, 0.2, 0.08, 'triangle');
+    this.blip(523.25, 0.22, 0.07, 'sine', 0.1);
+    this.blip(659.25, 0.24, 0.06, 'sine', 0.2);
+    this.blip(987.77, 0.4, 0.05, 'triangle', 0.32);
+  }
+
   private maybeChime() {
     if (!this.started || this.muted || !this.nearLounge) return;
     const now = performance.now();

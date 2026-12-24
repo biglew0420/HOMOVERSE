@@ -14,9 +14,11 @@ import { theme } from '../../lib/theme';
 import { MOCK_CONNECTOR } from '../../lib/sweepstakes/mockWallet';
 import { CurrencyBar } from './CurrencyBar';
 import { GameCanvas, type GameScene } from './GameCanvas';
+import { ChallengesPanel, HistoryPanel, LeaderboardPanel, PurchaseDesk, RedemptionDesk } from './CasinoExtras';
+import { SlotsLobby } from './SlotsLobby';
 import { useSweep } from './SweepProvider';
 
-type Tab = 'dice' | 'mines' | 'plinko' | 'crash' | 'desk';
+type Tab = 'slots' | 'dice' | 'mines' | 'plinko' | 'crash' | 'challenges' | 'leaderboard' | 'history' | 'desk';
 
 const button: CSSProperties = {
   minHeight: 44,
@@ -29,10 +31,14 @@ const button: CSSProperties = {
 };
 
 const TAB_LABEL: Record<Tab, string> = {
+  slots: 'Slots',
   dice: 'Dice',
   mines: 'Mines',
   plinko: 'Plinko',
   crash: 'Crash',
+  challenges: 'Challenges',
+  leaderboard: 'Leaderboard',
+  history: 'History',
   desk: 'Desk',
 };
 
@@ -55,7 +61,7 @@ function kycLabel(status: 'none' | 'pending' | 'approved' | 'rejected') {
 export function CasinoFloor({ onClose }: { onClose: () => void }) {
   const sweep = useSweep();
   const snap = sweep.snap;
-  const [tab, setTab] = useState<Tab>('dice');
+  const [tab, setTab] = useState<Tab>('slots');
   const [dob, setDob] = useState('1990-01-01');
   const [stake, setStake] = useState(100);
   const [target, setTarget] = useState(50);
@@ -108,11 +114,15 @@ export function CasinoFloor({ onClose }: { onClose: () => void }) {
           </form>
         )}
         <div className="vault-tabs">
-          {(['dice', 'mines', 'plinko', 'crash', 'desk'] as const).map((id) => (
+          {(['slots', 'dice', 'mines', 'plinko', 'crash', 'challenges', 'leaderboard', 'history', 'desk'] as const).map((id) => (
             <button key={id} type="button" data-testid={`tab-${id}`} aria-pressed={tab === id} style={button} onClick={() => setTab(id)}>{TAB_LABEL[id]}</button>
           ))}
         </div>
-        {tab !== 'desk' && (
+        {tab === 'slots' && <SlotsLobby embedded onClose={onClose} />}
+        {tab === 'challenges' && <ChallengesPanel />}
+        {tab === 'leaderboard' && <LeaderboardPanel />}
+        {tab === 'history' && <HistoryPanel />}
+        {tab !== 'desk' && tab !== 'slots' && tab !== 'challenges' && tab !== 'leaderboard' && tab !== 'history' && (
           <div className="vault-play">
             <GameCanvas scene={scene} />
             <div className="vault-card vault-controls">
@@ -181,22 +191,13 @@ export function CasinoFloor({ onClose }: { onClose: () => void }) {
             </section>
             <section className="vault-card">
               <b className="vault-section-title">House grants</b>
-              <p>Optional Gold Coin and Sweeps Coin grants. Each waits for its own window.</p>
+              <p>Optional Gold Coin and Sweeps Coin grants. Each waits for its own window. The leaderboard grant is claimed from the Leaderboard tab after play.</p>
               <div className="vault-actions">
                 <button type="button" style={button} onClick={sweep.claimGiveaway}>Giveaway Gold Coins</button>
-                <button type="button" style={button} onClick={sweep.claimLeaderboard}>Leaderboard Gold Coins</button>
                 <button type="button" style={button} onClick={sweep.claimContest}>Contest Sweeps Coins</button>
               </div>
             </section>
-            <section className="vault-card vault-span">
-              <b className="vault-section-title">House stacks</b>
-              <p>No charge is made. The Sweeps Coin bonus matches the mail-in request for that same stack. Checking out does not change the odds.</p>
-              {snap.config.packages.map((pkg) => (
-                <button key={pkg.id} type="button" data-testid={`package-${pkg.id}`} style={{ ...button, marginRight: 8, marginBottom: 8 }} onClick={() => sweep.mockCheckout(pkg.id)}>
-                  {pkg.label}: {pkg.gc.toLocaleString('en-US')} GC + {formatSc(pkg.bonusSc)} SC bonus
-                </button>
-              ))}
-            </section>
+            <PurchaseDesk />
             <section className="vault-card vault-span">
               <b className="vault-section-title">Mail-in request</b>
               <p>Free entry, same Sweeps Coin amount as the matching stack. One code, it expires, and this floor does not post a letter.</p>
@@ -236,27 +237,7 @@ export function CasinoFloor({ onClose }: { onClose: () => void }) {
                 Treat this session as VPN
               </label>
             </section>
-            <section className="vault-card">
-              <b className="vault-section-title">Identity review</b>
-              <p>No identity vendor is contacted. Status: {kycLabel(snap.profile.kyc)}. A completed review is required before a redemption request. This floor does not mark a vendor approval.</p>
-              <button type="button" data-testid="kyc-mock" style={button} onClick={sweep.submitKyc}>Request identity review</button>
-            </section>
-            <section className="vault-card">
-              <b className="vault-section-title">Redemption</b>
-              <p>Minimum {formatSc(snap.config.redemptionMinSc)} redeemable Sweeps Coins. This floor records the request and stops before any cash payout.</p>
-              <input data-testid="redeem-amount" aria-label="Redemption amount in cents" style={{ ...button, width: '100%' }} type="number" min={1} value={redeemAmount} onChange={(event) => setRedeemAmount(Number(event.target.value))} />
-              <button type="button" data-testid="redeem-request" style={{ ...button, marginTop: 8 }} onClick={() => sweep.requestRedemption(redeemAmount)}>Request redemption</button>
-              {redemption && (
-                <div data-testid="redeem-status" style={{ marginTop: 8 }}>
-                  <p style={{ margin: 0 }}>Status {redemption.status}. {redemption.payoutNote ?? ''}</p>
-                  {redemption.status === 'PENDING_REVIEW' && <button type="button" style={button} onClick={() => sweep.advanceRedemption(redemption.id, 'AML_COMPLIANCE_CHECK')}>Send to compliance check</button>}
-                  {redemption.status === 'AML_COMPLIANCE_CHECK' && <button type="button" style={button} onClick={() => sweep.advanceRedemption(redemption.id, 'APPROVED')}>Mark request cleared</button>}
-                  {redemption.status === 'APPROVED' && <button type="button" data-testid="redeem-payout" style={button} onClick={() => sweep.attemptPayout(redemption.id)}>Request payout</button>}
-                  {redemption.payoutNote === PAYOUT_HOLD_NOTE && <p data-testid="redeem-hold-note" style={{ color: theme.gold }}>{PAYOUT_HOLD_NOTE}</p>}
-                  {redemption.status === 'PROCESSING_PAYOUT' && <button type="button" style={button} onClick={() => sweep.advanceRedemption(redemption.id, 'REJECTED')}>Close request and return coins</button>}
-                </div>
-              )}
-            </section>
+            <RedemptionDesk />
             <section className="vault-card vault-span">
               <b className="vault-section-title">Responsible social play</b>
               <p>Cool-off and self-exclusion close the floor on this device. They do not close the promenade.</p>

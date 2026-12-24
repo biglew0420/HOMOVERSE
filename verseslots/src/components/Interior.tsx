@@ -88,6 +88,7 @@ export function Interior({
   onBooth,
   onPlayBingo,
   onPlayThemed,
+  onSlots,
   onDressUp,
   onDance,
   onCasino,
@@ -101,6 +102,7 @@ export function Interior({
   onBooth: () => void;
   onPlayBingo: () => void;
   onPlayThemed: (id: 'pride' | 'leather' | 'diva') => void;
+  onSlots: () => void;
   onDressUp: () => void;
   onDance: () => void;
   onCasino: () => void;
@@ -108,7 +110,7 @@ export function Interior({
   const copy: Record<string, { mood: string; detail: string; floor: string }> = {
     golden: {
       mood: 'Black lacquer, gold trim, a cabinet waiting without hurry.',
-      detail: 'House credits only. The slot is an amusement, not the point of the house.',
+      detail: 'The slots floor uses Gold Coins and Sweeps Coins. No purchase is necessary.',
       floor: '#161218',
     },
     tailor: {
@@ -132,8 +134,8 @@ export function Interior({
       floor: '#17121a',
     },
     'lamp-arcade': {
-      mood: 'Rainbow Arcade: three cabinets humming under a disco ball, a lit dance floor at the back.',
-      detail: 'House credits only. No cash value, no prizes, no cashout. Free play for fun.',
+      mood: 'Rainbow Arcade: a full slots lobby under a disco ball, a lit dance floor at the back.',
+      detail: 'Gold Coins and Sweeps Coins. Hold and win, jackpots, and classic reels. No purchase necessary.',
       floor: '#120c18',
     },
     homogap: {
@@ -166,16 +168,18 @@ export function Interior({
         <p style={{ position: 'relative', margin: 0, maxWidth: 560, opacity: 0.9 }}>{roomCopy.detail}</p>
         {shopId === 'members' && <p style={{ position: 'relative', margin: 0 }}>{NPC_META.simon.name}: “{NPC_LINES.simon[0]}”</p>}
         <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {shopId === 'golden' && <Action testid="play-golden-hour" onClick={onPlay}>Play Golden Hour</Action>}
+          {shopId === 'golden' && <Action testid="play-golden-hour" onClick={onPlay}>Open slots floor</Action>}
+          {shopId === 'golden' && <Action testid="play-lounge-slot" onClick={() => onPlayThemed('pride')}>Pride Rainbow Reels</Action>}
           {shopId === 'golden' && member && <Action testid="open-members-booth" onClick={onBooth}>Enter Members' Booth</Action>}
           {shopId === 'golden' && !member && (
             <span data-testid="members-booth-locked" style={{ alignSelf: 'center', fontSize: 13, color: theme.blush }}>
               Members' Booth · HOMO Member badge required (read-only balance check)
             </span>
           )}
-          {(shopId === 'golden' || shopId === 'lamp-arcade') && <Action testid="play-pride" onClick={() => onPlayThemed('pride')}>Pride Rainbow Reels</Action>}
-          {(shopId === 'golden' || shopId === 'lamp-arcade') && <Action testid="play-leather" onClick={() => onPlayThemed('leather')}>Leather &amp; Gold</Action>}
-          {(shopId === 'golden' || shopId === 'lamp-arcade') && <Action testid="play-diva" onClick={() => onPlayThemed('diva')}>Drag Diva Disco</Action>}
+          {shopId === 'lamp-arcade' && <Action testid="play-slots-lobby" onClick={onSlots}>Open slots floor</Action>}
+          {shopId === 'lamp-arcade' && <Action testid="play-pride" onClick={() => onPlayThemed('pride')}>Pride Rainbow Reels</Action>}
+          {shopId === 'lamp-arcade' && <Action testid="play-leather" onClick={() => onPlayThemed('leather')}>Leather &amp; Gold</Action>}
+          {shopId === 'lamp-arcade' && <Action testid="play-diva" onClick={() => onPlayThemed('diva')}>Drag Diva Disco</Action>}
           {shopId === 'lamp-arcade' && <Action testid="open-dance-floor" onClick={onDance}>Dance floor</Action>}
           {(shopId === 'ivory-row' || shopId === 'tailor') && <Action testid="open-dress-up" onClick={onDressUp}>Try on outfits</Action>}
           {shopId === 'members' && <Action testid="play-homo-bingo" onClick={onPlayBingo}>Play Homo Bingo</Action>}

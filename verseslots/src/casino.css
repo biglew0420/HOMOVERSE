@@ -179,6 +179,161 @@
   }
 }
 
+.slots-lobby,
+.slots-lobby * { box-sizing: border-box; }
+
+.slots-lobby {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  overflow: auto;
+  color: #f4eee2;
+  background:
+    radial-gradient(90% 55% at 50% -10%, #3a2040 0%, transparent 55%),
+    #0b0b10;
+  padding: max(42px, calc(env(safe-area-inset-top) + 34px)) 14px max(78px, calc(env(safe-area-inset-bottom) + 68px));
+}
+
+.slots-lobby.embedded {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.slots-lobby-head,
+.sweep-slot-top,
+.slot-controls,
+.slots-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.slots-lobby h1,
+.sweep-slot-top strong {
+  margin: 2px 0 0;
+  color: #e0c36a;
+  letter-spacing: 1.4px;
+}
+
+.slots-lobby button,
+.sweep-slot button,
+.sweep-slot select,
+.slots-lobby input {
+  min-height: 44px;
+  background: #14120e;
+  color: #f4eee2;
+  border: 1px solid #c9a45b;
+  border-radius: 10px;
+  padding: 8px 14px;
+}
+
+.slots-filters { justify-content: flex-start; margin: 12px 0; }
+.slots-filters button[aria-pressed='true'] { color: #e0c36a; box-shadow: 0 0 0 1px #e0c36a; }
+
+.slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.slot-card {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  min-height: 148px;
+  border-color: var(--slot-trim, #c9a45b) !important;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--slot-glow, #c9a45b) 35%, transparent);
+}
+
+.slot-card-kind {
+  color: #e0c36a;
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+
+.slot-card strong { color: #f6edd6; font-size: 18px; }
+.slot-card span:last-child { color: #f4eee2; font-size: 12px; opacity: 0.9; }
+
+.sweep-slot {
+  margin-top: 12px;
+  padding: 14px;
+  border: 2px solid var(--slot-trim, #c9a45b);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #0008, var(--slot-bg, #0b0b10));
+  box-shadow: 0 0 28px color-mix(in srgb, var(--slot-glow, #c9a45b) 28%, transparent);
+}
+
+.sweep-slot.celebrate { animation: slotPulse 0.8s ease-in-out 2; }
+@keyframes slotPulse {
+  50% { box-shadow: 0 0 36px #e0c36a; }
+}
+
+.jackpot-rail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.jackpot-rail div {
+  border: 1px solid #c9a45b;
+  border-radius: 10px;
+  padding: 6px;
+  text-align: center;
+  background: #14120e;
+}
+
+.jackpot-rail span { display: block; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: #e8b8c8; }
+.jackpot-rail b { color: #e0c36a; }
+
+.slot-grid {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.slot-grid.reels-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.slot-grid.reels-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.slot-reel { display: grid; gap: 6px; }
+.slot-cell {
+  min-height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 30%, #221c16, #070605 72%);
+  border: 1px solid #c9a45b66;
+}
+.slot-cell.locked { border-color: #e0c36a; box-shadow: 0 0 14px #e0c36a66; position: relative; }
+.lock-tag { position: absolute; bottom: 3px; font-size: 9px; letter-spacing: 1px; color: #e0c36a; }
+.slot-grid.spinning .slot-cell { filter: blur(1.5px); animation: reelTick 0.12s linear infinite; }
+@keyframes reelTick { from { transform: translateY(-8%); } to { transform: translateY(8%); } }
+
+.slot-spin {
+  min-width: 120px;
+  font-weight: 700;
+  background: linear-gradient(180deg, #e0c36a, #6b5418) !important;
+  color: #0b0b10 !important;
+}
+
+.slot-result, .hold-status, .slot-legal, .sweep-slot-tag { margin: 8px 0; }
+.slot-legal { font-size: 12px; opacity: 0.9; }
+
+.board-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.board-table th, .board-table td { border-bottom: 1px solid #c9a45b44; padding: 6px 4px; text-align: left; }
+
+@media (max-width: 640px) {
+  .jackpot-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slot-grid.reels-5 { gap: 4px; }
+  .slot-cell { min-height: 58px; }
+}
+
 @media (min-width: 760px) {
   .vault-play {
     grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);

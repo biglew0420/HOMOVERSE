@@ -6,14 +6,16 @@ import {
   type BetRecord,
   type Currency,
   type GeoSignals,
+  type OpenHold,
   type RedemptionStatus,
   type SessionSnapshot,
 } from '@sweep';
 import { defaultConfig } from '@sweep';
 import { browserFill } from '../../lib/sweepstakes/mockWallet';
+import { confirmCheckout } from '../../lib/sweepstakes/checkout';
 import { clearIdb, clearLocal, loadBest, persist, type Envelope } from '../../lib/sweepstakes/storage';
 
-type RunResult = BetRecord | AmoeRequest | { detail?: string } | { revealed: number[] } | { status: string } | null;
+type RunResult = BetRecord | OpenHold | AmoeRequest | { detail?: string } | { revealed: number[] } | { status: string } | null;
 
 type SweepApi = {
   snap: SessionSnapshot | null;
@@ -29,10 +31,16 @@ type SweepApi = {
   claimGiveaway: () => void;
   claimLeaderboard: () => void;
   claimContest: () => void;
-  mockCheckout: (packageId: string) => void;
+  creditPaidPackage: (packageId: string, paymentId: string) => void;
   requestAmoe: (packageId: string) => void;
   intakeAmoe: (code: string) => void;
   approveAmoe: (code: string) => void;
+  playSlot: (titleId: string, stake: number) => BetRecord | OpenHold | null;
+  respinHold: () => BetRecord | OpenHold | null;
+  claimChallenge: (id: string) => void;
+  setPlayerName: (name: string) => void;
+  submitIdentity: (legalName: string) => void;
+  markIdentity: (status: 'approved' | 'rejected') => void;
   playDice: (stake: number, target: number) => void;
   playPlinko: (stake: number, rows: 8 | 12 | 16) => void;
   playCrash: (stake: number, cashoutAt: number) => void;
@@ -112,6 +120,28 @@ export function SweepProvider({ children }: { children: ReactNode }) {
       }
       setSnap(session.toJSON());
       setReady(true);
+      const params = new URLSearchParams(window.location.search);
+      const sessionId = params.get('session_id');
+      if (params.get('checkout') === 'success' && sessionId) {
+        const confirmed = await confirmCheckout(sessionId);
+        if (cancel) return;
+        if (confirmed.paid && confirmed.paymentId && confirmed.packageId) {
+          try {
+            session.creditPaidPackage(confirmed.packageId, confirmed.paymentId, Date.now());
+            commit(session);
+            setDetail('Payment confirmed. Gold Coins and the Sweeps Coin bonus are on this balance.');
+          } catch (error) {
+            setNotice(error instanceof Error ? error.message : 'Payment was confirmed, but coins could not be credited.');
+          }
+        } else {
+          setNotice(confirmed.error || 'Payment is not confirmed yet. Coins were not credited.');
+        }
+        params.delete('checkout');
+        params.delete('session_id');
+        window.history.replaceState({}, '', `${window.location.pathname}${params.toString() ? `?${params}` : ''}`);
+      } else if (params.get('checkout') === 'cancel') {
+        setNotice('Checkout was cancelled. No coins were credited.');
+      }
     })();
     return () => {
       cancel = true;
@@ -150,10 +180,33 @@ export function SweepProvider({ children }: { children: ReactNode }) {
     claimGiveaway: () => run((session) => session.claimGiveaway(Date.now())),
     claimLeaderboard: () => run((session) => session.claimLeaderboard(Date.now())),
     claimContest: () => run((session) => session.claimContest(Date.now())),
-    mockCheckout: (packageId) => run((session) => session.mockCheckout(packageId, Date.now())),
+    creditPaidPackage: (packageId, paymentId) => run((session) => {
+      session.creditPaidPackage(packageId, paymentId, Date.now());
+      setDetail('Payment confirmed. Gold Coins and the Sweeps Coin bonus are on this balance.');
+    }),
     requestAmoe: (packageId) => run((session) => session.requestAmoe(packageId, Date.now(), browserFill)),
     intakeAmoe: (code) => run((session) => session.intakeAmoe(code, Date.now())),
     approveAmoe: (code) => run((session) => session.approveAmoe(code, Date.now())),
+    playSlot: (titleId, stake) => {
+      let result: BetRecord | OpenHold | null = null;
+      run((session) => {
+        result = session.playSlot(titleId, stake, key(), Date.now());
+        return result && 'detail' in result ? result : { detail: 'Hold and win. Coins are locked. Respin to continue.' };
+      });
+      return result;
+    },
+    respinHold: () => {
+      let result: BetRecord | OpenHold | null = null;
+      run((session) => {
+        result = session.respinHold(Date.now());
+        return result && 'detail' in result ? result : { detail: 'Hold and win continues.' };
+      });
+      return result;
+    },
+    claimChallenge: (id) => run((session) => { session.claimChallenge(id, Date.now()); }),
+    setPlayerName: (name) => run((session) => session.setPlayerName(name)),
+    submitIdentity: (legalName) => run((session) => session.submitIdentity(legalName, Date.now())),
+    markIdentity: (status) => run((session) => session.markIdentity(status)),
     playDice: (stake, target) => run((session) => session.playDice(stake, { target }, key(), Date.now())),
     playPlinko: (stake, rows) => run((session) => session.playPlinko(stake, { rows }, key(), Date.now())),
     playCrash: (stake, cashoutAt) => run((session) => session.playCrash(stake, { cashoutAt }, key(), Date.now())),

@@ -7,6 +7,7 @@ import { Interior, MembersBooth, FadeVeil } from './components/Interior';
 import { Bingo } from './components/Bingo';
 import { LegalChrome } from './components/casino/LegalChrome';
 const CasinoFloor = lazy(() => import('./components/casino/CasinoFloor').then((mod) => ({ default: mod.CasinoFloor })));
+const SlotsLobby = lazy(() => import('./components/casino/SlotsLobby').then((mod) => ({ default: mod.SlotsLobby })));
 import { SweepProvider, useSweep } from './components/casino/SweepProvider';
 import { ThemedSlot } from './components/ThemedSlot';
 import { DressUp, DanceFloor } from './components/Activities';
@@ -43,7 +44,7 @@ const randomMe = (): Presence => ({
   status: 'active',
 });
 type Win = SafeWin & { t: number };
-type Activity = null | 'slot' | 'booth' | 'bingo' | 'pride' | 'leather' | 'diva' | 'dress' | 'dance' | 'casino';
+type Activity = null | 'slot' | 'booth' | 'bingo' | 'pride' | 'leather' | 'diva' | 'dress' | 'dance' | 'casino' | 'slots';
 
 function buildingName(id: string) {
   return BUILDINGS.find((b) => b.id === id)?.name ?? id;
@@ -196,6 +197,10 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
   useEffect(() => {
     if (displayName) setMe({ name: displayName.slice(0, 24) });
   }, [displayName, setMe]);
+
+  useEffect(() => {
+    if (sweep.ready) sweep.setPlayerName(displayName);
+  }, [displayName, sweep.ready]);
 
   const areaMode: AreaMode = geo.cell ? 'gps' : layoutKey === DEFAULT_LAYOUT ? 'default' : 'manual';
   const district = useMemo(
@@ -359,10 +364,11 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
               lookInput.yaw = Math.atan2(door.x - door.interactX, door.z - door.interactZ);
             }
           })}
-          onPlay={() => setActivity('slot')}
+          onPlay={() => setActivity('slots')}
           onBooth={() => { if (memberUnlocked) setActivity('booth'); }}
           onPlayBingo={() => setActivity('bingo')}
           onPlayThemed={(id) => setActivity(id)}
+          onSlots={() => setActivity('slots')}
           onDressUp={() => setActivity('dress')}
           onDance={() => setActivity('dance')}
           onCasino={() => setActivity('casino')}
@@ -395,6 +401,11 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
       {activity === 'casino' && (
         <Suspense fallback={<div data-testid="casino-loading" style={{ position: 'fixed', inset: 0, zIndex: 55, background: '#0B0B10', color: '#E0C36A', padding: '56px 24px 72px', letterSpacing: 1 }}>Opening The Vault…</div>}>
           <CasinoFloor onClose={() => setActivity(null)} />
+        </Suspense>
+      )}
+      {activity === 'slots' && (
+        <Suspense fallback={<div data-testid="slots-loading" style={{ position: 'fixed', inset: 0, zIndex: 58, background: '#0B0B10', color: '#E0C36A', padding: '56px 24px 72px' }}>Opening the slots floor…</div>}>
+          <SlotsLobby onClose={() => setActivity(null)} />
         </Suspense>
       )}
       <FadeVeil on={fading} />

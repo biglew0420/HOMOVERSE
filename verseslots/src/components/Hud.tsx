@@ -193,7 +193,7 @@ export function Hud(props: Props) {
           <CurrencyBar />
         </div>
         <div data-testid="disclaimer" style={{ color: theme.ivory, fontSize: 10, lineHeight: 1.3, marginTop: 4, padding: '3px 8px', borderRadius: 8, background: `${theme.black}cc`, display: 'inline-block', maxWidth: '100%' }}>
-          House credits are not HOMO tokens. No cash value, no prizes, no cashout. Not purchasable, transferable, or redeemable.
+          Gold Coins are for entertainment. Sweeps Coins are promotional entries. Lounge credits stay separate. No purchase necessary.
         </div>
         {props.qualityNotice ? <div data-testid="quality-notice" style={{ color: theme.gold, fontSize: 10 }}>{props.qualityNotice}</div> : null}
         <div data-testid="menu-panel" style={{ display: menuOpen ? 'block' : 'none', marginTop: 6, padding: 8, borderRadius: 12, border: `1px solid ${theme.gold}66`, background: `${theme.black}f2`, pointerEvents: 'auto' }}>
