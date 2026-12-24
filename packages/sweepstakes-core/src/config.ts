@@ -75,7 +75,7 @@ export function defaultConfig(): SweepConfig {
     redemptionMinSc: 100,
     redemptionMaxSc: 5000,
     redemptionWeeklyCap: 10000,
-    rtp: 0.97,
+    rtp: 0.945,
     blockedRegions: ['WA', 'ID', 'MI', 'NV'],
     allowedCountries: ['US'],
     age21Regions: ['AL', 'AZ', 'IA', 'LA', 'MA'],
@@ -98,8 +98,15 @@ export function effectiveStakingCap(config: SweepConfig): number {
   return Math.min(config.stakingWeeklyCap, freePathWeeklySc(config));
 }
 
+export const HGC_DISCLAIMER =
+  'HOMO Gold Coins (HGC) are fun-only in-game coins locked inside HOMOVERSE. They have zero cash value, cannot be withdrawn or traded, and are separate from on-chain HomoToken.';
+
 export function formatGc(units: number): string {
   return Math.trunc(units).toLocaleString('en-US');
+}
+
+export function formatHgc(units: number): string {
+  return `${formatGc(units)} HGC`;
 }
 
 export function formatSc(cents: number): string {

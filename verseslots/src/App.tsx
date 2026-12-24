@@ -180,6 +180,11 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
   const [openId, setOpenId] = useState<string | null>(null);
   // One in-shop activity at a time. Flow: plaza -> shop interior (openId) -> activity -> back to interior -> plaza.
   const [activity, setActivity] = useState<Activity>(null);
+  const [casinoTab, setCasinoTab] = useState<'slots' | 'penny' | 'comedy' | 'bingo'>('slots');
+  const [tourOpen, setTourOpen] = useState(() => {
+    try { return localStorage.getItem('homoverse.tour.v1') !== 'done'; } catch { return true; }
+  });
+  const standalone = typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
   const [fading, setFading] = useState(false);
   const [displayName, setDisplayName] = useState(boot.displayName);
   const [muted, setMuted] = useState(demoAudio.muted);
@@ -439,6 +444,8 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
         onWalkTo={(id) => goToStore(id, 'walk')}
         onJumpTo={(id) => goToStore(id, 'jump')}
         homov={homov}
+        onPennyLounge={() => { setCasinoTab('penny'); setActivity('casino'); }}
+        vipLabel={memberUnlocked ? 'HOMO Black Card VIP' : standalone ? 'Home Screen VIP' : null}
         quality={quality}
         preferredQuality={adaptive.preferred}
         qualityNotice={qualityNotice(adaptive)}
@@ -479,7 +486,7 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
           onSlots={() => setActivity('slots')}
           onDressUp={() => setActivity('dress')}
           onDance={() => setActivity('dance')}
-          onCasino={() => setActivity('casino')}
+          onCasino={() => { setCasinoTab(openId === 'penny-lounge' ? 'penny' : openId === 'comedy-corner' ? 'comedy' : openId === 'bingo-lounge' ? 'bingo' : 'slots'); setActivity('casino'); }}
           onPortal={() => { setOpenId(null); setPlanetsOpen(true); }}
           onArena={() => { setOpenId(null); setPlayersOpen(true); }}
         />
@@ -510,7 +517,7 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
       {activity === 'dance' && <DanceFloor reducedFx={quality.id === 'low'} onClose={() => setActivity(null)} />}
       {activity === 'casino' && (
         <Suspense fallback={<div data-testid="casino-loading" style={{ position: 'fixed', inset: 0, zIndex: 55, background: '#0B0B10', color: '#E0C36A', padding: '56px 24px 72px', letterSpacing: 1 }}>Opening The Vault…</div>}>
-          <CasinoFloor onClose={() => setActivity(null)} />
+          <CasinoFloor startTab={casinoTab} onClose={() => setActivity(null)} />
         </Suspense>
       )}
       {activity === 'slots' && (
@@ -534,6 +541,15 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
           }}
           onClose={() => setDismissedDuel(shownDuel.id)}
         />
+      )}
+      {tourOpen && (
+        <div data-testid="welcome-tour" style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#0B0B10cc', display: 'grid', placeItems: 'center', padding: 16 }}>
+          <div style={{ width: 'min(420px, 100%)', background: '#0B0B10', border: '1px solid #C9A45B', borderRadius: 16, padding: 16, color: '#F4EEE2' }}>
+            <b style={{ color: '#E0C36A' }}>Welcome to HOMOVERSE</b>
+            <p>Walk the plaza, open The Vault, and try the 1¢ Penny Lounge. Guest play stays open. Wallet, Google, and Apple stay optional.</p>
+            <button type="button" data-testid="tour-done" onClick={() => { try { localStorage.setItem('homoverse.tour.v1', 'done'); } catch { /* private */ } setTourOpen(false); }}>Start walking</button>
+          </div>
+        </div>
       )}
       <FadeVeil on={fading} />
     </>

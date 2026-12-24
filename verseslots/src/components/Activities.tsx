@@ -40,6 +40,8 @@ export function DressUp({ avatar, onAvatar, onClose }: { avatar: AvatarStyle; on
         })}
       </div>
       <div data-testid="dress-up-current" style={{ color: theme.gold }}>Wearing: {OUTFIT_LABELS[avatar.outfit]}</div>
+      <div data-testid="outfit-turntable" style={{ width: 160, height: 160, margin: '8px auto', borderRadius: '50%', border: `1px solid ${theme.gold}`, background: `conic-gradient(from 40deg, #141210, ${outfitColors(avatar).accent}, #0b0b10)`, boxShadow: `0 0 28px ${theme.gold}66`, animation: 'spinTurn 8s linear infinite' }} />
+      <p style={{ margin: 0, fontSize: 12, textAlign: 'center' }}>Studio rim-lit turntable. Velvet, leather, satin, and gold H trim read on the plaza man.</p>
     </div>
   );
 }

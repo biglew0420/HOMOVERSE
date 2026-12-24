@@ -129,15 +129,15 @@ describe('interactive slot bonuses', () => {
     const session = adult(11);
     session.setCurrency('GC');
     const before = session.balances().gc;
-    const result = session.playSlot('homo-elves', 20, 'elves-1', NOW);
+    const result = session.playSlot('homo-elves', 100, 'elves-1', NOW);
     if ('kind' in result && result.kind === 'plinko-drop') {
       expect(result.dropsLeft).toBeGreaterThanOrEqual(3);
       let current: typeof result | ReturnType<SweepSession['dropBonusBall']> = result;
       while (current && 'dropsLeft' in current) current = session.dropBonusBall(NOW);
       expect(session.openBonus).toBeNull();
-      expect(session.balances().gc).toBe(before - 20 + ('payout' in current ? current.payout : 0));
+      expect(session.balances().gc).toBe(before - 100 + ('payout' in current ? current.payout : 0));
     } else {
-      expect(session.balances().gc).toBe(before - 20 + ('payout' in result ? result.payout : 0));
+      expect(session.balances().gc).toBe(before - 100 + ('payout' in result ? result.payout : 0));
     }
   });
 

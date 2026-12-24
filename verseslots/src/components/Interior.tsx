@@ -149,8 +149,23 @@ export function Interior({
     },
     vault: {
       mood: 'Black marble, a gold rail, and a room that keeps its own hours.',
-      detail: 'Gold Coins for entertainment. Sweeps Coins stay separate. No purchase necessary.',
+      detail: 'HOMO Gold Coins for entertainment. Sweeps Coins stay separate. No purchase necessary.',
       floor: '#100e14',
+    },
+    'penny-lounge': {
+      mood: 'Copper, rose-gold chandeliers, black velvet, and a neon arch that says 1¢ PENNY SLOTS.',
+      detail: 'Penny Classic Slots, Penny Plinko, and Penny Scratch-Offs. Minimum 1¢ SC or 1 HGC.',
+      floor: '#1a100c',
+    },
+    'comedy-corner': {
+      mood: 'A side room with a groovy snail mural and a laugh track that never quite starts.',
+      detail: 'Comedy Corner only. The elves do not come in here.',
+      floor: '#12180f',
+    },
+    'bingo-lounge': {
+      mood: 'Black-and-gold velvet, a spinning gold ball cage, and elves on the call.',
+      detail: 'One to four cards. No purchase necessary.',
+      floor: '#140e12',
     },
     'vip-lounge': {
       mood: 'Low gold lamps, velvet banquettes, and a quieter high-roller salon.',
@@ -209,6 +224,9 @@ export function Interior({
           {shopId === 'members' && <Action testid="play-homo-bingo" onClick={onPlayBingo}>Play Homo Bingo</Action>}
           {shopId === 'homogap' && <Action testid="homogap-shop-link" href={HOMOGAP_SHOP_URL}>Shop homoGAP (opens in a new tab)</Action>}
           {shopId === 'vault' && <Action testid="enter-vault" onClick={onCasino}>Enter the floor</Action>}
+          {shopId === 'penny-lounge' && <Action testid="enter-penny-lounge" onClick={onCasino}>Enter the Penny Lounge</Action>}
+          {shopId === 'comedy-corner' && <Action testid="enter-comedy-corner" onClick={onCasino}>Enter Comedy Corner</Action>}
+          {shopId === 'bingo-lounge' && <Action testid="enter-bingo-lounge" onClick={onCasino}>Enter the Bingo Lounge</Action>}
           {shopId === 'vip-lounge' && <Action testid="play-vip-slots" onClick={onSlots}>Open high-roller slots</Action>}
           {shopId === 'planet-portal' && <Action testid="open-planet-portal" onClick={onPortal}>Open planet selector</Action>}
           {shopId === 'luxe-arcade' && <Action testid="play-arcade-slots" onClick={onSlots}>Open slots floor</Action>}

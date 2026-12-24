@@ -92,6 +92,8 @@ type Props = {
   onTogglePlanets: () => void;
   onPlanet: (id: PlanetId) => void;
   onChallenge: (player: LivePlayer) => void;
+  onPennyLounge?: () => void;
+  vipLabel?: string | null;
 };
 
 export function Hud(props: Props) {
@@ -195,6 +197,12 @@ export function Hud(props: Props) {
               data-testid="credits"
               style={{ border: `1px solid ${theme.gold}`, borderRadius: 999, padding: '3px 10px', background: `${theme.black}cc`, color: theme.goldBright, fontWeight: 600, fontSize: 12 }}
             >HOUSE CREDITS: {props.credits}</span>
+            {props.onPennyLounge && (
+              <button type="button" data-testid="penny-jump" style={{ ...button, minHeight: 36, padding: '4px 10px', fontSize: 12, color: '#e0b089', borderColor: '#c4784a' }} onClick={props.onPennyLounge}>
+                1¢ Penny Lounge
+              </button>
+            )}
+            {props.vipLabel && <span data-testid="vip-badge" style={{ color: theme.goldBright, fontSize: 11 }}>{props.vipLabel}</span>}
             <button
               type="button"
               data-testid="menu-toggle"

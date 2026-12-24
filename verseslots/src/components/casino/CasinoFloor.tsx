@@ -17,9 +17,11 @@ import { GameCanvas, type GameScene } from './GameCanvas';
 import { PlinkoBoard } from './PlinkoBoard';
 import { ChallengesPanel, HistoryPanel, LeaderboardPanel, PurchaseDesk, RedemptionDesk } from './CasinoExtras';
 import { SlotsLobby } from './SlotsLobby';
+import { LoungeHub } from './LoungeHub';
+import { HouseChrome } from './HouseChrome';
 import { useSweep } from './SweepProvider';
 
-type Tab = 'slots' | 'dice' | 'mines' | 'plinko' | 'crash' | 'challenges' | 'leaderboard' | 'history' | 'desk';
+type Tab = 'slots' | 'dice' | 'mines' | 'plinko' | 'crash' | 'comedy' | 'bingo' | 'blackjack' | 'scratch' | 'penny' | 'race' | 'legal' | 'challenges' | 'leaderboard' | 'history' | 'desk';
 
 const button: CSSProperties = {
   minHeight: 44,
@@ -37,6 +39,13 @@ const TAB_LABEL: Record<Tab, string> = {
   mines: 'Mines',
   plinko: 'Plinko',
   crash: 'Crash',
+  comedy: 'Comedy Corner',
+  bingo: 'Bingo Lounge',
+  blackjack: 'Blackjack',
+  scratch: 'Scratch',
+  penny: '1¢ Penny Lounge',
+  race: 'Weekend Race',
+  legal: 'Legal',
   challenges: 'Challenges',
   leaderboard: 'Leaderboard',
   history: 'History',
@@ -59,10 +68,10 @@ function kycLabel(status: 'none' | 'pending' | 'approved' | 'rejected') {
   return 'Not started';
 }
 
-export function CasinoFloor({ onClose }: { onClose: () => void }) {
+export function CasinoFloor({ onClose, startTab = 'slots' }: { onClose: () => void; startTab?: Tab }) {
   const sweep = useSweep();
   const snap = sweep.snap;
-  const [tab, setTab] = useState<Tab>('slots');
+  const [tab, setTab] = useState<Tab>(startTab);
   const [dob, setDob] = useState('1990-01-01');
   const [stake, setStake] = useState(100);
   const [target, setTarget] = useState(50);
@@ -103,7 +112,8 @@ export function CasinoFloor({ onClose }: { onClose: () => void }) {
           <button type="button" data-testid="exit-casino" style={button} onClick={onClose}>Back to the promenade</button>
         </header>
         <CurrencyBar />
-        <p className="vault-lead">Black marble, a gold rail, and the house floor. Gold Coins are for entertainment. Sweeps Coins arrive through free entry, the daily reload, and mail-in requests. Neither balance buys the other, and neither becomes HOMO.</p>
+        <HouseChrome />
+        <p className="vault-lead">Black marble, a gold rail, and the house floor. HOMO Gold Coins are for entertainment. Sweeps Coins arrive through free entry, the daily reload, and mail-in requests. Neither balance buys the other, and neither becomes HOMO.</p>
         {sweep.notice && <p data-testid="casino-notice" className="vault-note">{sweep.notice}</p>}
         {sweep.detail && <p data-testid="casino-detail" className="vault-detail">{sweep.detail}</p>}
         {!ageOk && (
@@ -115,26 +125,18 @@ export function CasinoFloor({ onClose }: { onClose: () => void }) {
           </form>
         )}
         <div className="vault-tabs">
-          {(['slots', 'dice', 'mines', 'plinko', 'crash', 'challenges', 'leaderboard', 'history', 'desk'] as const).map((id) => (
+          {(['slots', 'plinko', 'comedy', 'bingo', 'blackjack', 'scratch', 'penny', 'dice', 'mines', 'crash', 'race', 'legal', 'challenges', 'leaderboard', 'history', 'desk'] as const).map((id) => (
             <button key={id} type="button" data-testid={`tab-${id}`} aria-pressed={tab === id} style={button} onClick={() => setTab(id)}>{TAB_LABEL[id]}</button>
           ))}
         </div>
         {tab === 'slots' && <SlotsLobby embedded onClose={onClose} />}
+        {(tab === 'plinko' || tab === 'comedy' || tab === 'bingo' || tab === 'blackjack' || tab === 'scratch' || tab === 'penny' || tab === 'race' || tab === 'legal') && <LoungeHub lane={tab} />}
         {tab === 'challenges' && <ChallengesPanel />}
         {tab === 'leaderboard' && <LeaderboardPanel />}
         {tab === 'history' && <HistoryPanel />}
-        {tab !== 'desk' && tab !== 'slots' && tab !== 'challenges' && tab !== 'leaderboard' && tab !== 'history' && (
-          <div className={tab === 'plinko' ? 'vault-play plinko-play' : 'vault-play'}>
-            {tab === 'plinko' ? (
-              <PlinkoBoard
-                path={pathOf(last?.game === 'plinko' ? last : undefined)}
-                rows={rows}
-                dropKey={last?.game === 'plinko' ? `${last.nonce}-${last.detail}` : 'idle'}
-                stakeLabel="The ball follows the proven peg path into the paying bucket."
-              />
-            ) : (
-              <GameCanvas scene={scene} />
-            )}
+        {tab !== 'desk' && tab !== 'slots' && tab !== 'plinko' && tab !== 'comedy' && tab !== 'bingo' && tab !== 'blackjack' && tab !== 'scratch' && tab !== 'penny' && tab !== 'race' && tab !== 'legal' && tab !== 'challenges' && tab !== 'leaderboard' && tab !== 'history' && (
+          <div className="vault-play">
+            <GameCanvas scene={scene} />
             <div className="vault-card vault-controls">
               <b className="vault-section-title">{TAB_LABEL[tab]}</b>
               <label>Stake ({snap.profile.currency === 'SC' ? 'Sweeps Coins, cents · 10 = 0.10' : 'Gold Coins'})
@@ -143,15 +145,6 @@ export function CasinoFloor({ onClose }: { onClose: () => void }) {
               {tab === 'dice' && (
                 <label>Roll under
                   <input data-testid="dice-target" style={{ ...button, width: '100%' }} type="number" min={2} max={96} value={target} onChange={(event) => setTarget(Number(event.target.value))} />
-                </label>
-              )}
-              {tab === 'plinko' && (
-                <label>Rows
-                  <select data-testid="plinko-rows" style={{ ...button, width: '100%' }} value={rows} onChange={(event) => setRows(Number(event.target.value) as 8 | 12 | 16)}>
-                    <option value={8}>8</option>
-                    <option value={12}>12</option>
-                    <option value={16}>16</option>
-                  </select>
                 </label>
               )}
               {tab === 'crash' && (
@@ -166,7 +159,6 @@ export function CasinoFloor({ onClose }: { onClose: () => void }) {
               )}
               <div className="vault-actions">
                 {tab === 'dice' && <button type="button" data-testid="play-dice" style={button} disabled={!canPlay} onClick={() => sweep.playDice(stake, target)}>Play Dice</button>}
-                {tab === 'plinko' && <button type="button" data-testid="play-plinko" style={button} disabled={!canPlay} onClick={() => sweep.playPlinko(stake, rows)}>Drop Plinko</button>}
                 {tab === 'crash' && <button type="button" data-testid="play-crash" style={button} disabled={!canPlay} onClick={() => sweep.playCrash(stake, cashoutAt)}>Play Crash</button>}
                 {tab === 'mines' && <button type="button" data-testid="play-mines" style={button} disabled={!canPlay || Boolean(snap.openMines && !snap.openMines.cashed && !snap.openMines.busted)} onClick={() => sweep.startMines(stake, mines)}>Deal Mines</button>}
               </div>

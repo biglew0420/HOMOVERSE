@@ -19,7 +19,7 @@ export type GarmentPart = { regions: Region[]; color: string; roughness: number;
 /** Every outfit is a few parts on one skeleton. Offsets are in metres along the normal. */
 export const OUTFIT_PARTS: Record<OutfitId, GarmentPart[]> = {
   'black-gold': [
-    { regions: ['torso', 'upperArm', 'lowerArm', 'hips'], color: '#141210', roughness: 0.62, metalness: 0.05, offset: 0.012 },
+    { regions: ['torso', 'upperArm', 'lowerArm', 'hips'], color: '#141210', roughness: 0.48, metalness: 0.12, offset: 0.012, sheen: true },
     { regions: ['thigh', 'calf'], color: '#0e0e0e', roughness: 0.7, metalness: 0.02, offset: 0.01 },
     { regions: ['foot'], color: '#1a1a1a', roughness: 0.35, metalness: 0.1, offset: 0.012 },
   ],

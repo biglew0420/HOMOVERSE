@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  HIGH_ROLLER_STAKES,
+  HGC_DISCLAIMER,
   SLOT_STAKES,
   formatGc,
+  formatHgc,
   formatSc,
   slotById,
   userBalances,
@@ -64,7 +67,8 @@ export function SweepSlot({ titleId, onBack }: { titleId: string; onBack: () => 
   const currency = snap?.profile.currency ?? 'GC';
   const hold = snap?.openHold && snap.openHold.titleId === titleId ? snap.openHold : null;
   const bonus = snap?.openBonus && snap.openBonus.titleId === titleId ? snap.openBonus : null;
-  const stakes = SLOT_STAKES[currency];
+  const stakes = (titleId === 'homo-elves' || slotById(titleId)?.kind === 'jackpot' ? HIGH_ROLLER_STAKES : SLOT_STAKES)[currency];
+  const [speech, setSpeech] = useState<string | null>(null);
 
   useEffect(() => {
     if (!stakes.includes(stake)) setStake(stakes[0]);
@@ -182,6 +186,15 @@ export function SweepSlot({ titleId, onBack }: { titleId: string; onBack: () => 
           }
         }
         setMessage(result.detail);
+        if (title.id === 'homo-elves') {
+          const line = result.payout > 0 ? 'Crown: The rail noticed. Keep the bags close.' : 'Gold: Quiet spin. The workshop stays open.';
+          setSpeech(line);
+          if (!demoAudio.muted && 'speechSynthesis' in window) {
+            const utter = new SpeechSynthesisUtterance(line);
+            utter.rate = 0.95;
+            window.speechSynthesis.speak(utter);
+          }
+        }
         if (result.payout > 0) {
           setCelebrate(true);
           setPopup(`+${currency === 'SC' ? formatSc(result.payout) : result.payout}`);
@@ -216,9 +229,21 @@ export function SweepSlot({ titleId, onBack }: { titleId: string; onBack: () => 
       <div className="sweep-slot-top">
         <button type="button" data-testid="slot-back" onClick={onBack}>Back to lobby</button>
         <strong>{title.name}</strong>
-        <span data-testid="slot-balance">{currency === 'SC' ? `Sweeps ${formatSc((balances?.scUnplayed ?? 0) + (balances?.scRedeemable ?? 0))}` : `Gold ${formatGc(balances?.gc ?? 0)}`}</span>
+        <span data-testid="slot-balance">{currency === 'SC' ? `Sweeps ${formatSc((balances?.scUnplayed ?? 0) + (balances?.scRedeemable ?? 0))}` : formatHgc(balances?.gc ?? 0)}</span>
       </div>
       <p className="sweep-slot-tag">{title.tagline}</p>
+      {title.id === 'homo-elves' && (
+        <div className="elf-showcase" data-testid="elf-showcase">
+          {(['elf-gold', 'elf-emerald', 'elf-obsidian', 'elf-crown'] as const).map((id) => (
+            <figure key={id}>
+              <img src={`./assets/homo-elves/${id}.jpg`} alt={id} />
+              <figcaption>{id.replace('elf-', '')} bag {snap.elfBags?.[id.replace('elf-', '') as 'gold'] ?? 0}/5</figcaption>
+            </figure>
+          ))}
+          {speech && <p className="elf-speech" data-testid="elf-speech">{speech}</p>}
+          <p className="hgc-disclaimer">{HGC_DISCLAIMER}</p>
+        </div>
+      )}
       {meters && (title.kind === 'jackpot' || title.kind === 'hold' || title.id === 'homo-elves') && (
         <div className="jackpot-rail" data-testid="jackpot-rail">
           {(['grand', 'major', 'minor', 'mini'] as const).map((tier) => (
@@ -282,7 +307,7 @@ export function SweepSlot({ titleId, onBack }: { titleId: string; onBack: () => 
       <div className="slot-controls">
         <label>Stake
           <select data-testid="slot-stake" value={stake} onChange={(event) => setStake(Number(event.target.value))} disabled={Boolean(hold) || Boolean(bonus) || spinning}>
-            {stakes.map((value) => <option key={value} value={value}>{currency === 'SC' ? `${formatSc(value)} SC` : `${value} GC`}</option>)}
+            {stakes.map((value) => <option key={value} value={value}>{currency === 'SC' ? `${formatSc(value)} SC` : formatHgc(value)}</option>)}
           </select>
         </label>
         <button type="button" className="slot-spin" data-testid="slot-spin" disabled={spinning || busy || Boolean(bonus)} onClick={play}>

@@ -114,11 +114,16 @@ export function SlotGlyph({ id, size = 56, coinLabel }: { id: string; size?: num
     case 'ornament':
       return <Svg label="Ornament" size={size}><circle cx="50" cy="56" r="26" fill="#b42318" stroke={GOLD} strokeWidth="4" /><rect x="44" y="22" width="12" height="12" fill={GOLD} /><path d="M50 18 V10" stroke={TRIM} strokeWidth="3" /><path d="M34 50 Q50 42 66 50" stroke="#f6edd6" fill="none" /></Svg>;
     case 'headelf':
-      return <MaleElf label="Head Elf" size={size} hair="#1a120c" hat="#0f3d24" accent={GOLD} beard />;
+    case 'elf-crown':
+      return <ElfPortrait id="elf-crown" label="Crown Elf" size={size} />;
     case 'elf-cole':
-      return <MaleElf label="Cole" size={size} hair="#2b2118" hat="#1d4d32" accent="#e0c36a" />;
+    case 'elf-gold':
+      return <ElfPortrait id="elf-gold" label="Gold Elf" size={size} />;
     case 'elf-rafa':
-      return <MaleElf label="Rafa" size={size} hair="#3a2416" hat="#245c38" accent="#f4d9e4" beard />;
+    case 'elf-emerald':
+      return <ElfPortrait id="elf-emerald" label="Emerald Elf" size={size} />;
+    case 'elf-obsidian':
+      return <ElfPortrait id="elf-obsidian" label="Obsidian Elf" size={size} />;
     case 'towel':
       return <Svg label="House towel" size={size}><rect x="28" y="18" width="44" height="64" rx="6" fill="#d9e4f2" stroke={GOLD} strokeWidth="3" /><path d="M28 34 H72" stroke="#7aa2ff" strokeWidth="4" /></Svg>;
     case 'shaker':
@@ -148,6 +153,18 @@ export function SlotGlyph({ id, size = 56, coinLabel }: { id: string; size?: num
     default:
       return <Svg label={id} size={size}><circle cx="50" cy="50" r="30" fill={TRIM} /></Svg>;
   }
+}
+
+function ElfPortrait({ id, label, size }: { id: string; label: string; size: number }) {
+  return (
+    <img
+      src={`./assets/homo-elves/${id}.jpg`}
+      alt={label}
+      width={size}
+      height={size}
+      style={{ width: size, height: size, objectFit: 'cover', borderRadius: 10, border: '1px solid #E0C36A', display: 'block' }}
+    />
+  );
 }
 
 function MaleElf({ label, size, hair, hat, accent, beard = false }: { label: string; size: number; hair: string; hat: string; accent: string; beard?: boolean }) {

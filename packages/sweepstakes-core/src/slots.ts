@@ -72,6 +72,11 @@ export const SLOT_STAKES: Record<'GC' | 'SC', number[]> = {
   SC: [10, 20, 50, 100],
 };
 
+export const HIGH_ROLLER_STAKES: Record<'GC' | 'SC', number[]> = {
+  GC: [100, 200, 500, 1000],
+  SC: [100, 200, 500],
+};
+
 const LINES_5X3: number[][] = [
   [1, 1, 1, 1, 1],
   [0, 0, 0, 0, 0],
@@ -388,13 +393,14 @@ export const SLOT_TITLES: SlotTitle[] = [
       { id: 'bell', label: 'Gold Bell', weight: 7 },
       { id: 'cocoa', label: 'Cocoa', weight: 6 },
       { id: 'hammer', label: 'Toy Hammer', weight: 5 },
-      { id: 'elf-cole', label: 'Cole', weight: 4 },
-      { id: 'elf-rafa', label: 'Rafa', weight: 4 },
+      { id: 'elf-gold', label: 'Gold Elf', weight: 4 },
+      { id: 'elf-emerald', label: 'Emerald Elf', weight: 4 },
+      { id: 'elf-obsidian', label: 'Obsidian Elf', weight: 3 },
       { id: 'sleigh', label: 'Sleigh', weight: 3 },
       { id: 'ornament', label: 'Ornament', weight: 3 },
-      { id: 'headelf', label: 'Head Elf', weight: 2 },
+      { id: 'elf-crown', label: 'Crown Elf', weight: 2 },
     ],
-    wild: 'headelf',
+    wild: 'elf-crown',
     tumble: true,
     minTumble: 8,
     scatter: 'sleigh',
@@ -405,9 +411,10 @@ export const SLOT_TITLES: SlotTitle[] = [
       bell: [{ min: 8, pay: 1 }, { min: 10, pay: 2 }, { min: 12, pay: 5 }, { min: 15, pay: 10 }],
       cocoa: [{ min: 8, pay: 2 }, { min: 10, pay: 3 }, { min: 12, pay: 6 }, { min: 15, pay: 12 }],
       hammer: [{ min: 8, pay: 2 }, { min: 10, pay: 4 }, { min: 12, pay: 8 }, { min: 15, pay: 16 }],
-      'elf-cole': [{ min: 8, pay: 3 }, { min: 10, pay: 6 }, { min: 12, pay: 12 }, { min: 15, pay: 24 }],
-      'elf-rafa': [{ min: 8, pay: 3 }, { min: 10, pay: 6 }, { min: 12, pay: 12 }, { min: 15, pay: 24 }],
-      headelf: [{ min: 8, pay: 5 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }, { min: 15, pay: 50 }],
+      'elf-gold': [{ min: 8, pay: 3 }, { min: 10, pay: 6 }, { min: 12, pay: 12 }, { min: 15, pay: 24 }],
+      'elf-emerald': [{ min: 8, pay: 3 }, { min: 10, pay: 6 }, { min: 12, pay: 12 }, { min: 15, pay: 24 }],
+      'elf-obsidian': [{ min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 16 }, { min: 15, pay: 30 }],
+      'elf-crown': [{ min: 8, pay: 5 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }, { min: 15, pay: 50 }],
     },
     pays: {},
   }),

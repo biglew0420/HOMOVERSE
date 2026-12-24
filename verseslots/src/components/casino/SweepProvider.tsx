@@ -6,8 +6,10 @@ import {
   type BetRecord,
   type Currency,
   type GeoSignals,
+  type LoungeGameId,
   type OpenBonus,
   type OpenHold,
+  type PlinkoVariant,
   type RedemptionStatus,
   type SessionSnapshot,
 } from '@sweep';
@@ -47,6 +49,9 @@ type SweepApi = {
   markIdentity: (status: 'approved' | 'rejected') => void;
   playDice: (stake: number, target: number) => void;
   playPlinko: (stake: number, rows: 8 | 12 | 16) => void;
+  playLounge: (game: LoungeGameId, stake: number, extra?: { variant?: PlinkoVariant; cards?: number; action?: 'stand' | 'hit'; boost?: boolean; comedy?: 'snail' | 'brunch' | 'groupchat' }) => BetRecord | null;
+  joinWeekendRace: () => void;
+  claimAmoeRaffle: () => void;
   playCrash: (stake: number, cashoutAt: number) => void;
   startMines: (stake: number, mineCount: number) => void;
   revealMine: (tile: number) => void;
@@ -235,6 +240,16 @@ export function SweepProvider({ children }: { children: ReactNode }) {
     markIdentity: (status) => run((session) => session.markIdentity(status)),
     playDice: (stake, target) => run((session) => session.playDice(stake, { target }, key(), Date.now())),
     playPlinko: (stake, rows) => run((session) => session.playPlinko(stake, { rows }, key(), Date.now())),
+    playLounge: (game, stake, extra) => {
+      let result: BetRecord | null = null;
+      run((session) => {
+        result = session.playLounge(game, stake, key(), extra ?? {}, Date.now());
+        return result;
+      });
+      return result;
+    },
+    joinWeekendRace: () => run((session) => { session.joinWeekendRace(); }),
+    claimAmoeRaffle: () => run((session) => { session.claimAmoeRaffle(); }),
     playCrash: (stake, cashoutAt) => run((session) => session.playCrash(stake, { cashoutAt }, key(), Date.now())),
     startMines: (stake, mineCount) => run((session) => session.startMines(stake, { mineCount }, key(), Date.now())),
     revealMine: (tile) => run((session) => session.revealMine(tile)),
