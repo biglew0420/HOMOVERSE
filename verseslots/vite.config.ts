@@ -5,12 +5,26 @@ import tailwindcss from '@tailwindcss/vite';
 import checkout from '../api/checkout.js';
 import checkoutConfirm from '../api/checkout-confirm.js';
 import leaderboard from '../api/leaderboard.js';
+import presence from '../api/presence.js';
+import duels from '../api/duels.js';
 
 function localApi(): Plugin {
   const attach = (server: { middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void } }) => {
     server.middlewares.use((req, res, next) => {
       const url = req.url || '';
-      if (!url.startsWith('/api/checkout') && !url.startsWith('/api/leaderboard')) return next();
+      const route = url.split('?')[0];
+      const handler = route.startsWith('/api/checkout-confirm')
+        ? checkoutConfirm
+        : route.startsWith('/api/checkout')
+          ? checkout
+          : route.startsWith('/api/leaderboard')
+            ? leaderboard
+            : route.startsWith('/api/presence')
+              ? presence
+              : route.startsWith('/api/duels')
+                ? duels
+                : null;
+      if (!handler) return next();
       const chunks: Buffer[] = [];
       req.on('data', (chunk: Buffer) => chunks.push(chunk));
       req.on('end', () => {
@@ -20,11 +34,6 @@ function localApi(): Plugin {
         } catch {
           (req as { body?: unknown }).body = raw;
         }
-        const handler = url.startsWith('/api/leaderboard')
-          ? leaderboard
-          : url.startsWith('/api/checkout-confirm')
-            ? checkoutConfirm
-            : checkout;
         const fake = {
           status(code: number) { res.statusCode = code; return fake; },
           json(payload: unknown) {
@@ -37,7 +46,7 @@ function localApi(): Plugin {
     });
   };
   return {
-    name: 'local-api',
+    name: 'local-homoverse-api',
     configureServer: attach,
     configurePreviewServer: attach,
   };

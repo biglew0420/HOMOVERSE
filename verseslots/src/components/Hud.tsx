@@ -11,6 +11,9 @@ import type { HomovState } from '../hooks/useHomov';
 import { setAccent, useAccent } from '../lib/luxe';
 import { QUALITY_IDS, type QualityId, type QualitySettings } from '../lib/quality';
 import { CurrencyBar } from './casino/CurrencyBar';
+import { PLANETS, canEnterPlanet, type PlanetId } from '../lib/planets';
+import { xpProgress } from '../lib/progression';
+import type { LivePlayer, PlanetCounts } from '../lib/online';
 
 export function useLandscape() {
   const [on, setOn] = useState(() => window.innerWidth > window.innerHeight);
@@ -78,6 +81,17 @@ type Props = {
   preferredQuality: QualityId;
   qualityNotice?: string | null;
   onQuality: (id: QualityId) => void;
+  xp: number;
+  planet: PlanetId;
+  planetCounts: PlanetCounts;
+  livePlayers: LivePlayer[];
+  nearbyPlayers: LivePlayer[];
+  playersOpen: boolean;
+  planetsOpen: boolean;
+  onTogglePlayers: () => void;
+  onTogglePlanets: () => void;
+  onPlanet: (id: PlanetId) => void;
+  onChallenge: (player: LivePlayer) => void;
 };
 
 export function Hud(props: Props) {
@@ -104,6 +118,8 @@ export function Hud(props: Props) {
 
   const results = useMemo(() => searchShops(query), [query]);
   const notice = props.geoFailure ? geoFailureCopy(props.geoFailure) : areaNotice(props.areaMode);
+  const progress = xpProgress(props.xp);
+  const planet = PLANETS.find((item) => item.id === props.planet) ?? PLANETS[0];
 
   if (props.slotOpen) {
     return (
@@ -138,11 +154,11 @@ export function Hud(props: Props) {
 
   const panel: CSSProperties = {
     position: 'fixed',
-    zIndex: 48,
+    zIndex: 130,
     left: 8,
     right: 8,
-    bottom: landscape ? 12 : 128,
-    maxHeight: landscape ? '70vh' : '42vh',
+    bottom: landscape ? 44 : 148,
+    maxHeight: landscape ? '58vh' : '38vh',
     overflow: 'auto',
     background: theme.black,
     color: theme.ivory,
@@ -191,6 +207,16 @@ export function Hud(props: Props) {
         </div>
         <div style={{ marginTop: 4 }}>
           <CurrencyBar />
+        </div>
+        <div data-testid="progress-strip" style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', pointerEvents: 'auto' }}>
+          <span data-testid="player-level" style={{ border: `1px solid ${theme.gold}`, borderRadius: 999, padding: '3px 10px', background: `${theme.black}cc`, color: theme.goldBright }}>Level {progress.level}</span>
+          <span data-testid="player-planet" style={{ color: theme.ivory }}>{planet.name}</span>
+          <span data-testid="xp-bar" style={{ flex: '1 1 120px', minWidth: 120, height: 8, borderRadius: 999, background: '#1a1612', border: `1px solid ${theme.gold}66`, overflow: 'hidden' }}>
+            <span style={{ display: 'block', width: `${Math.round(progress.ratio * 100)}%`, height: '100%', background: theme.gold }} />
+          </span>
+          <span data-testid="xp-label" style={{ fontSize: 11 }}>{progress.need ? `${progress.into}/${progress.need} XP to next planet` : `${progress.xp} XP · citadel open`}</span>
+          <button type="button" data-testid="planet-toggle" style={{ ...button, minHeight: 36 }} onClick={() => { props.onTogglePlanets(); demoAudio.click(); }}>Planets</button>
+          <button type="button" data-testid="players-toggle" style={{ ...button, minHeight: 36 }} onClick={() => { props.onTogglePlayers(); demoAudio.click(); }}>Live players ({props.livePlayers.length})</button>
         </div>
         <div data-testid="disclaimer" style={{ color: theme.ivory, fontSize: 10, lineHeight: 1.3, marginTop: 4, padding: '3px 8px', borderRadius: 8, background: `${theme.black}cc`, display: 'inline-block', maxWidth: '100%' }}>
           Gold Coins are for entertainment. Sweeps Coins are promotional entries. Lounge credits stay separate. No purchase necessary.
@@ -291,6 +317,63 @@ export function Hud(props: Props) {
             </select>
           </label>
         </div>
+      )}
+
+      {props.planetsOpen && (
+        <div data-testid="planet-panel" style={panel}>
+          <b style={{ color: theme.gold }}>Planet selector</b>
+          {PLANETS.map((item) => {
+            const open = canEnterPlanet(progress.level, item.id);
+            return (
+              <div key={item.id} data-testid={`planet-${item.id}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, borderTop: `1px solid ${theme.gold}33`, paddingTop: 6 }}>
+                <span>
+                  <strong>{item.name}</strong>
+                  <span style={{ display: 'block', fontSize: 11, color: theme.blush }}>{item.tagline} · Level {item.unlockLevel} · {props.planetCounts[item.id] ?? 0} online</span>
+                </span>
+                <button type="button" style={button} disabled={!open} onClick={() => { demoAudio.click(); props.onPlanet(item.id); }}>
+                  {props.planet === item.id ? 'Here' : open ? 'Travel' : `Locked · Level ${item.unlockLevel}`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {props.playersOpen && (
+        <div data-testid="players-panel" style={panel}>
+          <b style={{ color: theme.gold }}>Live online players</b>
+          <span style={{ fontSize: 11 }}>Real guests currently heartbeating on this planet. Empty means nobody else is here.</span>
+          {props.livePlayers.length === 0 && <div data-testid="players-empty">No other online players on {planet.name} right now.</div>}
+          {props.livePlayers.map((player) => (
+            <div key={player.id} data-testid={`live-player-${player.id}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, borderTop: `1px solid ${theme.gold}33`, paddingTop: 6 }}>
+              <span>
+                <strong>{player.name}</strong>
+                <span style={{ display: 'block', fontSize: 11 }}>Level {player.level} · {player.status}</span>
+              </span>
+              <button type="button" style={button} data-testid={`challenge-${player.id}`} onClick={() => { demoAudio.click(); props.onChallenge(player); }}>Challenge to Slots</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {props.nearbyPlayers[0] && !props.movementLocked && (
+        <button
+          type="button"
+          data-testid="challenge-nearby"
+          onClick={() => { demoAudio.click(); props.onChallenge(props.nearbyPlayers[0]); }}
+          style={{
+            position: 'fixed',
+            zIndex: 34,
+            left: 12,
+            bottom: landscape ? 168 : 250,
+            maxWidth: '58vw',
+            pointerEvents: 'auto',
+            ...button,
+            boxShadow: `0 0 12px ${theme.gold}55`,
+          }}
+        >
+          Challenge {props.nearbyPlayers[0].name} to Slots
+        </button>
       )}
 
       {props.nearName && props.nearEnterable && (

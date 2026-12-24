@@ -33,6 +33,22 @@ import { QUALITY_STORAGE_KEY, autoQualityEnabled, browserHints, declineQuality, 
 import { theme } from './lib/theme';
 import { useHomov } from './hooks/useHomov';
 import { MULTIPLAYER, RoomProvider, useBroadcastEvent, useEventListener, useMyPresence, useOthers, useStatus, type Presence } from './liveblocks';
+import { useOnlineWorld } from './hooks/useOnlineWorld';
+import { DuelArena, IncomingChallengeModal } from './components/DuelArena';
+import { canEnterPlanet, type PlanetId } from './lib/planets';
+import {
+  XP_DAILY_CHALLENGE,
+  XP_PER_SPIN,
+  addXp,
+  defaultProgress,
+  duelXpFor,
+  levelFromXp,
+  readPlayerId,
+  readProgress,
+  writeProgress,
+  type ProgressState,
+} from './lib/progression';
+import type { LivePlayer } from './lib/online';
 
 const OFFLINE_HOLD_MS = 20_000;
 
@@ -80,14 +96,14 @@ function useRecentOthers(): Other[] {
     return list;
   }, [connections]);
 
-  const prev = useRef<Map<number, Presence>>(new Map());
+  const prev = useRef<Map<number | string, Presence>>(new Map());
   const [ghosts, setGhosts] = useState<Array<Other & { until: number }>>([]);
 
   useEffect(() => {
     const ids = new Set(live.map((o) => o.id));
     const now = Date.now();
     const previous = prev.current;
-    const snapshot = new Map<number, Presence>();
+    const snapshot = new Map<number | string, Presence>();
     for (const o of live) snapshot.set(o.id, o);
     prev.current = snapshot;
     setGhosts((existing) => {
@@ -175,6 +191,14 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
   const quality: QualitySettings = { ...settings, dpr: scaledDpr(settings.dpr, adaptive.dprScale) };
   const autoQuality = autoQualityEnabled();
   const [nav, setNav] = useState<NavGoal>(null);
+  const playerId = useRef(readPlayerId(typeof localStorage === 'undefined' ? null : localStorage)).current;
+  const [progress, setProgress] = useState<ProgressState>(() => readProgress(typeof localStorage === 'undefined' ? null : localStorage));
+  const [playersOpen, setPlayersOpen] = useState(false);
+  const [planetsOpen, setPlanetsOpen] = useState(false);
+  const [dismissedDuel, setDismissedDuel] = useState<string | null>(null);
+  const lastBets = useRef(0);
+  const betsReady = useRef(false);
+  const claimedReady = useRef(false);
   const epoch = useRef(0);
   const [epochTick, setEpochTick] = useState(0);
   const homov = useHomov();
@@ -183,6 +207,10 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
   useEffect(() => {
     writeDemoState(typeof localStorage === 'undefined' ? null : localStorage, { credits, layoutKey, avatar, displayName });
   }, [credits, layoutKey, avatar, displayName]);
+
+  useEffect(() => {
+    writeProgress(typeof localStorage === 'undefined' ? null : localStorage, progress);
+  }, [progress]);
 
   useEffect(() => demoAudio.onMute(setMuted), []);
   useEffect(() => {
@@ -252,12 +280,33 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
     broadcast(w);
   };
 
-  const spend = () => setCredits((c) => Math.max(0, c - 1));
+  const grantXp = (amount: number) => setProgress((current) => addXp(current, amount));
+  const spend = () => {
+    setCredits((c) => Math.max(0, c - 1));
+    grantXp(XP_PER_SPIN);
+  };
   const payout = (amount: number) => {
     if (!Number.isInteger(amount) || amount < 1 || amount > MAX_PLAY_PAYOUT) return;
     setCredits((c) => c + amount);
     if (openStore?.playable) onWin(openStore.id, amount);
   };
+
+  useEffect(() => {
+    const bets = sweep.snap?.bets.length ?? 0;
+    if (betsReady.current && bets > lastBets.current) grantXp(XP_PER_SPIN * (bets - lastBets.current));
+    lastBets.current = bets;
+    betsReady.current = Boolean(sweep.snap);
+    const claimed = sweep.snap?.challenges.items.filter((item) => item.claimed).map((item) => item.id) ?? [];
+    if (claimedReady.current) {
+      for (const id of claimed) {
+        setProgress((current) => {
+          if (current.awardedChallenges.includes(id)) return current;
+          return { ...addXp(current, XP_DAILY_CHALLENGE), awardedChallenges: [...current.awardedChallenges, id] };
+        });
+      }
+    }
+    claimedReady.current = Boolean(sweep.snap);
+  }, [sweep.snap]);
 
   const reset = () => {
     epoch.current += 1;
@@ -271,6 +320,7 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
     closeAll();
     setDisplayName(fresh.displayName);
     setMe({ x: SPAWN.x, z: SPAWN.z, status: 'active', name: randomMe().name });
+    setProgress(defaultProgress());
     sweep.reset();
   };
 
@@ -281,8 +331,54 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
     closeAll();
   };
 
-  const here = others.filter((o) => o.status !== 'offline').length + 1;
-  const overlayOpen = openStore != null || activity !== null || fading;
+  const liveName = displayName || me.name;
+  const world = useOnlineWorld({
+    playerId,
+    name: liveName,
+    x: me.x,
+    z: me.z,
+    color: me.color,
+    planet: progress.planet,
+    xp: progress.xp,
+    level: levelFromXp(progress.xp),
+    status: activity === 'slots' || activity === 'casino' || activity === 'slot' ? 'playing' : me.status === 'idle' ? 'idle' : 'active',
+  });
+  const liveOthers: Other[] = world.players.map((player) => ({
+    id: player.id,
+    x: player.x,
+    z: player.z,
+    color: player.color,
+    name: player.name,
+    status: player.status === 'idle' ? 'idle' : 'active',
+  }));
+  const visibleOthers = liveOthers.length > 0 ? liveOthers : others;
+
+  useEffect(() => {
+    const duel = world.active ?? world.recent.find((item) => item.status === 'complete' && (item.challenger.id === playerId || item.opponent.id === playerId));
+    if (!duel || duel.status !== 'complete' || !duel.winnerId) return;
+    setProgress((current) => {
+      if (current.awardedDuels.includes(duel.id)) return current;
+      return { ...addXp(current, duelXpFor(duel.winnerId, playerId)), awardedDuels: [...current.awardedDuels, duel.id] };
+    });
+  }, [world.active, world.recent, playerId]);
+
+  const travel = (id: PlanetId) => {
+    if (!canEnterPlanet(levelFromXp(progress.xp), id)) return;
+    setProgress((current) => ({ ...current, planet: id }));
+    setPlanetsOpen(false);
+    closeAll();
+    setMe({ x: SPAWN.x, z: SPAWN.z });
+  };
+
+  const sendChallenge = (player: LivePlayer) => {
+    void world.challenge(player);
+    setPlayersOpen(false);
+  };
+
+  const here = visibleOthers.filter((o) => o.status !== 'offline').length + 1;
+  const completedDuel = world.recent.find((duel) => duel.status === 'complete' && duel.id !== dismissedDuel && (duel.challenger.id === playerId || duel.opponent.id === playerId)) ?? null;
+  const shownDuel = world.active ?? completedDuel;
+  const overlayOpen = openStore != null || activity !== null || fading || Boolean(shownDuel) || world.incoming.length > 0;
 
   const tagColor = !memberUnlocked ? undefined : rank === 'velvet' ? theme.mauve : rank === 'gold' ? theme.goldBright : theme.gold;
 
@@ -291,7 +387,8 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
       <Scene
         me={me}
         setMe={setMe}
-        others={others}
+        others={visibleOthers}
+        planetId={progress.planet}
         district={district}
         avatar={avatar}
         locked={overlayOpen}
@@ -311,7 +408,7 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
       {!overlayOpen && <LookPad />}
       {!overlayOpen && <TouchJoystick disabled={false} size={landscape ? 92 : 112} />}
       <Hud
-        online={online}
+        online={world.online === 'online' ? 'online' : online}
         here={here}
         credits={credits}
         pos={{ x: me.x, z: me.z }}
@@ -349,6 +446,17 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
           setAdaptive((s) => preferQuality(s, id));
           writeQualityId(typeof localStorage === 'undefined' ? null : localStorage, id);
         }}
+        xp={progress.xp}
+        planet={progress.planet}
+        planetCounts={world.counts}
+        livePlayers={world.players}
+        nearbyPlayers={world.nearby.map((row) => row.player)}
+        playersOpen={playersOpen}
+        planetsOpen={planetsOpen}
+        onTogglePlayers={() => { setPlayersOpen((open) => !open); setPlanetsOpen(false); }}
+        onTogglePlanets={() => { setPlanetsOpen((open) => !open); setPlayersOpen(false); }}
+        onPlanet={travel}
+        onChallenge={sendChallenge}
       />
       {openStore && activity === null && (
         <Interior
@@ -372,6 +480,8 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
           onDressUp={() => setActivity('dress')}
           onDance={() => setActivity('dance')}
           onCasino={() => setActivity('casino')}
+          onPortal={() => { setOpenId(null); setPlanetsOpen(true); }}
+          onArena={() => { setOpenId(null); setPlayersOpen(true); }}
         />
       )}
       {activity === 'booth' && <MembersBooth rank={rank} onExit={() => setActivity(null)} />}
@@ -407,6 +517,23 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
         <Suspense fallback={<div data-testid="slots-loading" style={{ position: 'fixed', inset: 0, zIndex: 58, background: '#0B0B10', color: '#E0C36A', padding: '56px 24px 72px' }}>Opening the slots floor…</div>}>
           <SlotsLobby onClose={() => setActivity(null)} />
         </Suspense>
+      )}
+      {world.incoming[0] && !world.active && (
+        <IncomingChallengeModal
+          fromName={world.incoming[0].fromName}
+          onAccept={() => { void world.respond(world.incoming[0].id, true); }}
+          onDecline={() => { void world.respond(world.incoming[0].id, false); }}
+        />
+      )}
+      {shownDuel && (
+        <DuelArena
+          duel={shownDuel}
+          playerId={playerId}
+          onSpin={async () => {
+            if (world.active) await world.spin(world.active.id);
+          }}
+          onClose={() => setDismissedDuel(shownDuel.id)}
+        />
       )}
       <FadeVeil on={fading} />
     </>

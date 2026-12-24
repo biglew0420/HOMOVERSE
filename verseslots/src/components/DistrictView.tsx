@@ -15,6 +15,8 @@ import { LuxeLayer } from './LuxeLayer';
 import { SmoothBox } from './SmoothBox';
 import type { HomovRankId } from '../lib/homov';
 import type { QualitySettings } from '../lib/quality';
+import type { PlanetDef } from '../lib/planets';
+import { PlanetDome } from './PlanetDome';
 
 function hashSeed(seed: string): number {
   return hashString(seed);
@@ -167,12 +169,14 @@ export function DistrictView({
   player,
   rank,
   quality,
+  planet,
 }: {
   district: District;
   hotId: string | null;
   player: { x: number; z: number };
   rank: HomovRankId;
   quality: QualitySettings;
+  planet: PlanetDef;
 }) {
   const mats = usePlazaMaterials(hashSeed(district.seed), quality.anisotropy, quality.physicalMaterials);
   const fillet = quality.id === 'high' ? 3 : quality.id === 'medium' ? 2 : 1;
@@ -190,6 +194,7 @@ export function DistrictView({
         <meshStandardMaterial color={theme.gold} transparent opacity={0.12} />
       </mesh>
       <LuxeLayer quality={quality} />
+      <PlanetDome planet={planet} quality={quality} />
       <Fountain mats={mats} quality={quality} />
       <InstancedLamps spots={district.lamps} quality={quality} player={player} />
       <InstancedTrees trees={district.trees} mats={mats} quality={quality} />
@@ -237,7 +242,7 @@ export function DistrictView({
         HOUSE OF HOMO
       </Text>
       <Text position={[0, 0.08, 2.9]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.14} color={theme.ivory} anchorX="center" maxWidth={8}>
-        Not a real mall, map, or directions
+        {planet.name}
       </Text>
     </group>
   );

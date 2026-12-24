@@ -9,6 +9,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', '../packages/sweepstakes-core/src/**/*.test.ts', '../api/**/*.test.js'],
+    include: ['src/**/*.test.ts', '../packages/sweepstakes-core/src/**/*.test.ts', '../api/**/*.test.js', '../server/**/*.test.js'],
   },
 });
