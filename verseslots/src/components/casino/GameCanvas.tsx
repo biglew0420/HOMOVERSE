@@ -16,6 +16,7 @@ export function GameCanvas({ scene }: { scene: GameScene }) {
     if (!el) return;
     let dead = false;
     let app: Application | null = null;
+    let raf = 0;
     const width = Math.max(280, Math.floor(el.clientWidth || 640));
     const height = Math.max(220, Math.min(320, Math.floor(width * 0.42)));
     void (async () => {
@@ -29,12 +30,19 @@ export function GameCanvas({ scene }: { scene: GameScene }) {
       next.canvas.style.width = '100%';
       next.canvas.style.height = `${height}px`;
       el.replaceChildren(next.canvas);
-      drawScene(next, scene, width, height);
+      const started = performance.now();
+      const tick = (now: number) => {
+        if (dead || !app) return;
+        drawScene(app, scene, width, height, Math.min(1, (now - started) / 900));
+        if (now - started < 900) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
     })().catch(() => {
       if (!dead && el) el.dataset.pixi = 'failed';
     });
     return () => {
       dead = true;
+      cancelAnimationFrame(raf);
       app?.destroy();
     };
   }, [key]);
@@ -42,15 +50,20 @@ export function GameCanvas({ scene }: { scene: GameScene }) {
   return <div ref={host} data-testid="game-canvas" className="w-full overflow-hidden rounded-xl" style={{ width: '100%', minHeight: 220, border: '1px solid #C9A45B', borderRadius: 14, background: '#0B0B10', boxShadow: 'inset 0 0 40px #0008' }} />;
 }
 
-function drawScene(app: Application, scene: GameScene, width: number, height: number) {
+function drawScene(app: Application, scene: GameScene, width: number, height: number, t: number) {
+  app.stage.removeChildren();
   const g = new Graphics();
   app.stage.addChild(g);
   if (scene.kind === 'dice') {
-    g.roundRect(width / 2 - 62, height / 2 - 62, 124, 124, 18).fill(0x14120e).stroke({ width: 3, color: 0xc9a45b });
-    const label = new Text({ text: scene.label, style: { fill: '#E0C36A', fontSize: scene.label.length > 6 ? 22 : 28, fontFamily: 'Georgia, serif' } });
+    const wobble = (1 - t) * 10;
+    g.roundRect(width / 2 - 62, height / 2 - 62 + wobble, 124, 124, 18).fill(0x14120e).stroke({ width: 3, color: 0xc9a45b });
+    const shown = t < 1 && scene.label !== 'Ready'
+      ? (Math.floor(t * 18) % 2 === 0 ? (Number(scene.label) * (0.4 + t)).toFixed(2) : scene.label)
+      : scene.label;
+    const label = new Text({ text: shown, style: { fill: '#E0C36A', fontSize: scene.label.length > 6 ? 22 : 28, fontFamily: 'Georgia, serif' } });
     label.anchor = 0.5;
     label.x = width / 2;
-    label.y = height / 2;
+    label.y = height / 2 + wobble;
     app.stage.addChild(label);
     return;
   }
@@ -63,7 +76,8 @@ function drawScene(app: Application, scene: GameScene, width: number, height: nu
       const y = originY + Math.floor(i / 5) * size;
       const revealed = scene.revealed.includes(i);
       const bust = scene.bustTile === i;
-      g.roundRect(x, y, size - 5, size - 5, 5).fill(bust ? 0x3a2433 : revealed ? 0xc9a45b : 0x14120e).stroke({ width: 1, color: 0xe0c36a });
+      const pop = revealed ? 1 + (1 - t) * 0.08 : 1;
+      g.roundRect(x, y, (size - 5) * pop, (size - 5) * pop, 5).fill(bust ? 0x3a2433 : revealed ? 0xc9a45b : 0x14120e).stroke({ width: 1, color: 0xe0c36a });
     }
     return;
   }
@@ -77,23 +91,19 @@ function drawScene(app: Application, scene: GameScene, width: number, height: nu
         g.circle(x, y, 3).fill(0xc9a45b);
       }
     }
-    let x = width / 2;
-    scene.path.forEach((step, index) => {
-      x += step ? 9 : -9;
-      g.circle(x, 18 + index * gapY, 6).fill(0xf4eee2);
-    });
     return;
   }
-  const end = Math.min(scene.point, scene.target);
+  const end = scene.point;
   const span = Math.max(scene.point, scene.target, 2);
+  const drawn = Math.max(1, Math.floor(24 * t));
   g.moveTo(24, height - 28);
-  for (let i = 1; i <= 24; i++) {
-    const t = i / 24;
-    const mult = 1 + (end - 1) * t;
-    g.lineTo(24 + t * (width - 48), height - 28 - ((mult - 1) / (span - 1 || 1)) * (height - 56));
+  for (let i = 1; i <= drawn; i++) {
+    const u = i / 24;
+    const mult = 1 + (end - 1) * u;
+    g.lineTo(24 + u * (width - 48), height - 28 - ((mult - 1) / (span - 1 || 1)) * (height - 56));
   }
-  g.stroke({ width: 3, color: 0xe0c36a });
-  const caption = new Text({ text: `${end.toFixed(2)}×`, style: { fill: '#F4EEE2', fontSize: 20, fontFamily: 'Georgia, serif' } });
+  g.stroke({ width: 3, color: scene.point >= scene.target ? 0xe0c36a : 0xe8b8c8 });
+  const caption = new Text({ text: `${(1 + (end - 1) * t).toFixed(2)}×`, style: { fill: '#F4EEE2', fontSize: 20, fontFamily: 'Georgia, serif' } });
   caption.x = 24;
   caption.y = 16;
   app.stage.addChild(caption);

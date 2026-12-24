@@ -14,6 +14,7 @@ import { theme } from '../../lib/theme';
 import { MOCK_CONNECTOR } from '../../lib/sweepstakes/mockWallet';
 import { CurrencyBar } from './CurrencyBar';
 import { GameCanvas, type GameScene } from './GameCanvas';
+import { PlinkoBoard } from './PlinkoBoard';
 import { ChallengesPanel, HistoryPanel, LeaderboardPanel, PurchaseDesk, RedemptionDesk } from './CasinoExtras';
 import { SlotsLobby } from './SlotsLobby';
 import { useSweep } from './SweepProvider';
@@ -123,8 +124,17 @@ export function CasinoFloor({ onClose }: { onClose: () => void }) {
         {tab === 'leaderboard' && <LeaderboardPanel />}
         {tab === 'history' && <HistoryPanel />}
         {tab !== 'desk' && tab !== 'slots' && tab !== 'challenges' && tab !== 'leaderboard' && tab !== 'history' && (
-          <div className="vault-play">
-            <GameCanvas scene={scene} />
+          <div className={tab === 'plinko' ? 'vault-play plinko-play' : 'vault-play'}>
+            {tab === 'plinko' ? (
+              <PlinkoBoard
+                path={pathOf(last?.game === 'plinko' ? last : undefined)}
+                rows={rows}
+                dropKey={last?.game === 'plinko' ? `${last.nonce}-${last.detail}` : 'idle'}
+                stakeLabel="The ball follows the proven peg path into the paying bucket."
+              />
+            ) : (
+              <GameCanvas scene={scene} />
+            )}
             <div className="vault-card vault-controls">
               <b className="vault-section-title">{TAB_LABEL[tab]}</b>
               <label>Stake ({snap.profile.currency === 'SC' ? 'Sweeps Coins, cents · 10 = 0.10' : 'Gold Coins'})

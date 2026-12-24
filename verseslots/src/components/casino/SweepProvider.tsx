@@ -6,6 +6,7 @@ import {
   type BetRecord,
   type Currency,
   type GeoSignals,
+  type OpenBonus,
   type OpenHold,
   type RedemptionStatus,
   type SessionSnapshot,
@@ -15,7 +16,7 @@ import { browserFill } from '../../lib/sweepstakes/mockWallet';
 import { confirmCheckout } from '../../lib/sweepstakes/checkout';
 import { clearIdb, clearLocal, loadBest, persist, type Envelope } from '../../lib/sweepstakes/storage';
 
-type RunResult = BetRecord | OpenHold | AmoeRequest | { detail?: string } | { revealed: number[] } | { status: string } | null;
+type RunResult = BetRecord | OpenHold | OpenBonus | AmoeRequest | { detail?: string } | { revealed: number[] } | { status: string } | null;
 
 type SweepApi = {
   snap: SessionSnapshot | null;
@@ -35,8 +36,10 @@ type SweepApi = {
   requestAmoe: (packageId: string) => void;
   intakeAmoe: (code: string) => void;
   approveAmoe: (code: string) => void;
-  playSlot: (titleId: string, stake: number) => BetRecord | OpenHold | null;
+  playSlot: (titleId: string, stake: number) => BetRecord | OpenHold | OpenBonus | null;
   respinHold: () => BetRecord | OpenHold | null;
+  dropBonusBall: () => BetRecord | OpenBonus | null;
+  pickBonusCell: (index: number) => BetRecord | OpenBonus | null;
   claimChallenge: (id: string) => void;
   setPlayerName: (name: string) => void;
   submitIdentity: (legalName: string) => void;
@@ -188,9 +191,12 @@ export function SweepProvider({ children }: { children: ReactNode }) {
     intakeAmoe: (code) => run((session) => session.intakeAmoe(code, Date.now())),
     approveAmoe: (code) => run((session) => session.approveAmoe(code, Date.now())),
     playSlot: (titleId, stake) => {
-      let result: BetRecord | OpenHold | null = null;
+      let result: BetRecord | OpenHold | OpenBonus | null = null;
       run((session) => {
         result = session.playSlot(titleId, stake, key(), Date.now());
+        if (result && 'kind' in result && (result.kind === 'plinko-drop' || result.kind === 'pick')) {
+          return { detail: result.kind === 'plinko-drop' ? 'Plinko Drop Bonus. Drop each ornament.' : 'Last Call. Pick three cards.' };
+        }
         return result && 'detail' in result ? result : { detail: 'Hold and win. Coins are locked. Respin to continue.' };
       });
       return result;
@@ -200,6 +206,22 @@ export function SweepProvider({ children }: { children: ReactNode }) {
       run((session) => {
         result = session.respinHold(Date.now());
         return result && 'detail' in result ? result : { detail: 'Hold and win continues.' };
+      });
+      return result;
+    },
+    dropBonusBall: () => {
+      let result: BetRecord | OpenBonus | null = null;
+      run((session) => {
+        result = session.dropBonusBall(Date.now());
+        return result && 'detail' in result ? result : { detail: 'The ornament is still bouncing.' };
+      });
+      return result;
+    },
+    pickBonusCell: (index) => {
+      let result: BetRecord | OpenBonus | null = null;
+      run((session) => {
+        result = session.pickBonusCell(index, Date.now());
+        return result && 'detail' in result ? result : { detail: 'Last Call continues.' };
       });
       return result;
     },

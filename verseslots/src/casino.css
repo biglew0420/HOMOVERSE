@@ -299,9 +299,12 @@
   margin: 12px 0;
 }
 
+.slot-grid.reels-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .slot-grid.reels-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .slot-grid.reels-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.slot-reel { display: grid; gap: 6px; }
+.slot-reel { display: grid; gap: 6px; overflow: hidden; }
+.slot-reel.reel-spin { animation: reelSpin 0.18s linear infinite; filter: blur(1.4px); }
+.slot-reel.reel-stop { animation: reelStop 0.28s cubic-bezier(.2,1.4,.4,1); }
 .slot-cell {
   min-height: 72px;
   display: grid;
@@ -309,11 +312,38 @@
   border-radius: 12px;
   background: radial-gradient(circle at 50% 30%, #221c16, #070605 72%);
   border: 1px solid #c9a45b66;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
 }
+.slot-grid.rows-5 .slot-cell { min-height: 52px; }
 .slot-cell.locked { border-color: #e0c36a; box-shadow: 0 0 14px #e0c36a66; position: relative; }
+.slot-cell.win-pop { animation: winPop 0.38s ease; box-shadow: 0 0 18px #e0c36a; border-color: #e0c36a; }
 .lock-tag { position: absolute; bottom: 3px; font-size: 9px; letter-spacing: 1px; color: #e0c36a; }
-.slot-grid.spinning .slot-cell { filter: blur(1.5px); animation: reelTick 0.12s linear infinite; }
+.slot-grid.spinning .slot-cell { filter: blur(0.4px); }
 @keyframes reelTick { from { transform: translateY(-8%); } to { transform: translateY(8%); } }
+@keyframes reelSpin { from { transform: translateY(-18%); } to { transform: translateY(18%); } }
+@keyframes reelStop { 0% { transform: translateY(-16px); } 70% { transform: translateY(6px); } 100% { transform: translateY(0); } }
+@keyframes winPop { 0% { transform: scale(1); } 40% { transform: scale(1.12); opacity: 0.7; } 100% { transform: scale(0.92); opacity: 0.35; } }
+
+.win-popup {
+  margin: 8px auto;
+  width: fit-content;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e0c36a, #6b5418);
+  color: #0b0b10;
+  font-weight: 700;
+  animation: popupRise 0.7s ease;
+}
+@keyframes popupRise { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.cascade-label { margin: 6px 0; color: #e0c36a; letter-spacing: 1px; text-align: center; }
+.bonus-panel { margin: 10px 0; display: grid; gap: 8px; }
+.pick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pick-grid button { min-height: 64px; }
+.vault-play.plinko-play { grid-template-columns: 1fr; }
+.plinko-board { width: 100%; }
+.plinko-board canvas { display: block; width: 100%; border: 1px solid #c9a45b; border-radius: 14px; background: #0b0b10; }
+.plinko-caption, .plinko-hit { margin: 6px 0 0; font-size: 12px; color: #f6edd6; }
+.plinko-hit { color: #e0c36a; font-weight: 700; }
 
 .slot-spin {
   min-width: 120px;
@@ -330,8 +360,9 @@
 
 @media (max-width: 640px) {
   .jackpot-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .slot-grid.reels-5 { gap: 4px; }
+  .slot-grid.reels-5, .slot-grid.reels-6 { gap: 4px; }
   .slot-cell { min-height: 58px; }
+  .slot-grid.rows-5 .slot-cell { min-height: 44px; }
 }
 
 @media (min-width: 760px) {

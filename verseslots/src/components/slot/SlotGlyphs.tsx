@@ -101,7 +101,81 @@ export function SlotGlyph({ id, size = 56, coinLabel }: { id: string; size?: num
           <text x="50" y="56" textAnchor="middle" fontSize={coinLabel && coinLabel.length > 4 ? 14 : 18} fill={GOLD} fontFamily="system-ui" fontWeight="700">{coinLabel ?? 'H'}</text>
         </Svg>
       );
+    case 'holly':
+      return <Svg label="Holly" size={size}><ellipse cx="38" cy="48" rx="16" ry="22" fill="#1f6b3a" stroke={GOLD} /><ellipse cx="62" cy="48" rx="16" ry="22" fill="#247a42" stroke={GOLD} /><circle cx="50" cy="62" r="6" fill="#b42318" /><circle cx="42" cy="68" r="5" fill="#8e1b14" /></Svg>;
+    case 'bell':
+      return <Svg label="Gold bell" size={size}><path d="M28 62 Q28 28 50 24 Q72 28 72 62 Z" fill={GOLD} stroke="#8a6d1f" strokeWidth="3" /><rect x="24" y="62" width="52" height="8" rx="2" fill={TRIM} /><circle cx="50" cy="76" r="5" fill="#f6edd6" /></Svg>;
+    case 'cocoa':
+      return <Svg label="Cocoa" size={size}><rect x="28" y="34" width="40" height="40" rx="8" fill="#3a2418" stroke={GOLD} strokeWidth="3" /><path d="M68 44 H78 Q84 50 78 58 H68" fill="none" stroke={GOLD} strokeWidth="4" /><path d="M38 28 Q42 18 46 28" stroke="#f6edd6" fill="none" /><path d="M50 26 Q54 16 58 26" stroke="#f6edd6" fill="none" /></Svg>;
+    case 'hammer':
+      return <Svg label="Toy hammer" size={size}><rect x="46" y="38" width="8" height="46" fill={TRIM} /><rect x="24" y="22" width="52" height="20" rx="3" fill={GOLD} stroke="#8a6d1f" strokeWidth="3" /></Svg>;
+    case 'sleigh':
+      return <Svg label="Sleigh" size={size}><path d="M18 58 H78 Q86 58 84 68 H22 Q14 68 18 58 Z" fill="#7a1f1f" stroke={GOLD} strokeWidth="3" /><path d="M22 58 Q30 36 58 40 L74 58" fill="#9b2a2a" stroke={GOLD} /><circle cx="32" cy="74" r="6" fill={GOLD} /><circle cx="70" cy="74" r="6" fill={GOLD} /></Svg>;
+    case 'ornament':
+      return <Svg label="Ornament" size={size}><circle cx="50" cy="56" r="26" fill="#b42318" stroke={GOLD} strokeWidth="4" /><rect x="44" y="22" width="12" height="12" fill={GOLD} /><path d="M50 18 V10" stroke={TRIM} strokeWidth="3" /><path d="M34 50 Q50 42 66 50" stroke="#f6edd6" fill="none" /></Svg>;
+    case 'headelf':
+      return <MaleElf label="Head Elf" size={size} hair="#1a120c" hat="#0f3d24" accent={GOLD} beard />;
+    case 'elf-cole':
+      return <MaleElf label="Cole" size={size} hair="#2b2118" hat="#1d4d32" accent="#e0c36a" />;
+    case 'elf-rafa':
+      return <MaleElf label="Rafa" size={size} hair="#3a2416" hat="#245c38" accent="#f4d9e4" beard />;
+    case 'towel':
+      return <Svg label="House towel" size={size}><rect x="28" y="18" width="44" height="64" rx="6" fill="#d9e4f2" stroke={GOLD} strokeWidth="3" /><path d="M28 34 H72" stroke="#7aa2ff" strokeWidth="4" /></Svg>;
+    case 'shaker':
+      return <Svg label="Shaker" size={size}><path d="M36 22 H64 L70 78 H30 Z" fill="#cfd6de" stroke={GOLD} strokeWidth="3" /><rect x="34" y="18" width="32" height="10" rx="2" fill={TRIM} /></Svg>;
+    case 'locker':
+      return <Svg label="Locker key" size={size}><rect x="30" y="18" width="40" height="64" rx="4" fill="#1b2430" stroke={GOLD} strokeWidth="3" /><circle cx="50" cy="40" r="6" fill={GOLD} /><rect x="47" y="46" width="6" height="18" fill={TRIM} /></Svg>;
+    case 'vipcard':
+      return <Svg label="VIP card" size={size}><rect x="16" y="30" width="68" height="42" rx="6" fill="#121826" stroke={GOLD} strokeWidth="3" /><text x="50" y="56" textAnchor="middle" fontSize="16" fill={GOLD} fontFamily="Georgia, serif">VIP</text></Svg>;
+    case 'circuit-marc':
+      return <MalePortrait label="Marc" size={size} hair="#1c1612" skin="#c9956a" tank="#1d2a44" />;
+    case 'circuit-andre':
+      return <MalePortrait label="Andre" size={size} hair="#2a1b12" skin="#8d5a3a" tank="#3a2030" beard />;
+    case 'stool':
+      return <Svg label="Bar stool" size={size}><ellipse cx="50" cy="30" rx="22" ry="8" fill="#3a2418" stroke={GOLD} /><rect x="46" y="36" width="8" height="36" fill={TRIM} /><path d="M30 78 H70" stroke={GOLD} strokeWidth="5" /></Svg>;
+    case 'rocks':
+      return <Svg label="Rocks glass" size={size}><path d="M32 28 H68 L62 78 H38 Z" fill="#d7ecff55" stroke={GOLD} strokeWidth="3" /><rect x="38" y="48" width="24" height="18" fill="#c47a4a" opacity="0.85" /></Svg>;
+    case 'jacket':
+      return <Svg label="Leather jacket" size={size}><path d="M28 30 L40 22 H60 L72 30 L78 78 H22 Z" fill="#141210" stroke={TRIM} strokeWidth="3" /><path d="M50 24 V78" stroke={GOLD} strokeWidth="3" /></Svg>;
+    case 'housekeys':
+      return <Svg label="House keys" size={size}><circle cx="34" cy="40" r="12" fill="none" stroke={GOLD} strokeWidth="5" /><rect x="44" y="36" width="34" height="8" fill={GOLD} /><rect x="68" y="44" width="6" height="12" fill={TRIM} /><circle cx="40" cy="68" r="10" fill="none" stroke={TRIM} strokeWidth="4" /></Svg>;
+    case 'lastcall':
+      return <Svg label="Last call" size={size}><circle cx="50" cy="50" r="30" fill="#2a1a10" stroke={GOLD} strokeWidth="4" /><path d="M50 28 V52 L64 60" stroke="#f6edd6" strokeWidth="5" fill="none" strokeLinecap="round" /></Svg>;
+    case 'regular-julian':
+      return <MalePortrait label="Julian" size={size} hair="#24180f" skin="#d2a07a" tank="#2a2418" beard />;
+    case 'regular-nico':
+      return <MalePortrait label="Nico" size={size} hair="#111111" skin="#b07a52" tank="#1a1410" />;
     default:
       return <Svg label={id} size={size}><circle cx="50" cy="50" r="30" fill={TRIM} /></Svg>;
   }
+}
+
+function MaleElf({ label, size, hair, hat, accent, beard = false }: { label: string; size: number; hair: string; hat: string; accent: string; beard?: boolean }) {
+  return (
+    <Svg label={label} size={size}>
+      <path d="M18 46 L8 28 L28 40 Z" fill="#e0b089" stroke={GOLD} strokeWidth="2" />
+      <path d="M82 46 L92 28 L72 40 Z" fill="#e0b089" stroke={GOLD} strokeWidth="2" />
+      <path d="M28 34 Q50 8 72 34 L68 42 H32 Z" fill={hat} stroke={GOLD} strokeWidth="2" />
+      <circle cx="50" cy="22" r="5" fill={accent} />
+      <ellipse cx="50" cy="52" rx="20" ry="22" fill="#e0b089" stroke={GOLD} strokeWidth="2" />
+      <path d="M32 40 Q50 28 68 40" fill={hair} />
+      <rect x="36" y="48" width="8" height="4" rx="1" fill={INK} />
+      <rect x="56" y="48" width="8" height="4" rx="1" fill={INK} />
+      {beard ? <path d="M38 64 Q50 74 62 64" fill={hair} /> : <path d="M42 64 Q50 68 58 64" stroke="#8a5a3a" fill="none" strokeWidth="2" />}
+      <path d="M30 78 Q50 92 70 78 L66 70 H34 Z" fill="#1d4d32" stroke={GOLD} strokeWidth="2" />
+    </Svg>
+  );
+}
+
+function MalePortrait({ label, size, hair, skin, tank, beard = false }: { label: string; size: number; hair: string; skin: string; tank: string; beard?: boolean }) {
+  return (
+    <Svg label={label} size={size}>
+      <ellipse cx="50" cy="46" rx="20" ry="22" fill={skin} stroke={GOLD} strokeWidth="2" />
+      <path d="M30 40 Q50 18 70 40 L66 34 H34 Z" fill={hair} />
+      <rect x="37" y="44" width="8" height="4" rx="1" fill={INK} />
+      <rect x="55" y="44" width="8" height="4" rx="1" fill={INK} />
+      {beard ? <path d="M38 58 Q50 70 62 58" fill={hair} /> : <path d="M43 58 Q50 62 57 58" stroke="#6a4030" fill="none" strokeWidth="2" />}
+      <path d="M28 78 Q50 90 72 78 L68 66 H32 Z" fill={tank} stroke={GOLD} strokeWidth="2" />
+    </Svg>
+  );
 }

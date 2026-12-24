@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { SLOT_TITLES, ageAllowed, evaluateGeofence, type SlotKind } from '@sweep';
+import { SLOT_TITLES, ageAllowed, evaluateGeofence, slotById, type SlotKind } from '@sweep';
 import { CurrencyBar } from './CurrencyBar';
 import { SweepSlot } from './SweepSlot';
 import { useSweep } from './SweepProvider';
@@ -8,6 +8,7 @@ const FILTERS: Array<{ id: 'all' | SlotKind; label: string }> = [
   { id: 'all', label: 'All slots' },
   { id: 'classic', label: 'Classic' },
   { id: 'video', label: 'Video reels' },
+  { id: 'cascade', label: 'Cascade' },
   { id: 'hold', label: 'Hold and win' },
   { id: 'jackpot', label: 'Jackpots' },
 ];
@@ -16,9 +17,10 @@ export function SlotsLobby({ onClose, embedded = false }: { onClose: () => void;
   const sweep = useSweep();
   const snap = sweep.snap;
   const [filter, setFilter] = useState<'all' | SlotKind>('all');
-  const [openId, setOpenId] = useState<string | null>(snap?.openHold?.titleId ?? null);
+  const [openId, setOpenId] = useState<string | null>(snap?.openHold?.titleId ?? snap?.openBonus?.titleId ?? null);
   const [dob, setDob] = useState('1990-01-01');
-  const titles = useMemo(() => SLOT_TITLES.filter((title) => filter === 'all' || title.kind === filter), [filter]);
+  const titles = useMemo(() => SLOT_TITLES.filter((title) => filter === 'all' || title.kind === filter || (filter === 'cascade' && title.tumble)), [filter]);
+  const lockedId = snap?.openHold?.titleId ?? snap?.openBonus?.titleId ?? null;
 
   if (!snap) return <div className={embedded ? 'slots-lobby embedded' : 'slots-lobby'} data-testid="slots-lobby">Opening the slots floor…</div>;
 
@@ -36,7 +38,7 @@ export function SlotsLobby({ onClose, embedded = false }: { onClose: () => void;
         {!embedded && <button type="button" data-testid="close-slots-lobby" onClick={onClose}>Back to the mall</button>}
       </header>
       {!embedded && <CurrencyBar />}
-      <p className="vault-lead">Thirteen original cabinets. Gold Coins for entertainment. Sweeps Coins as promotional entries. Switch the coin, then pick a title. Hold-and-win locks coins. Jackpot cabinets show Mini, Minor, Major, and Grand.</p>
+      <p className="vault-lead">Original HOMOVERSE cabinets, including Homo Elves and the cascade floor. Gold Coins for entertainment. Sweeps Coins as promotional entries. Switch the coin, then pick a title. Hold-and-win locks coins. Jackpot cabinets show Mini, Minor, Major, and Grand. Cascade titles pop winners and drop new symbols in.</p>
       {!ageOk && (
         <form className="vault-card" onSubmit={(event) => { event.preventDefault(); sweep.setDob(dob); }}>
           <b className="vault-section-title">Age check</b>
@@ -47,6 +49,7 @@ export function SlotsLobby({ onClose, embedded = false }: { onClose: () => void;
       )}
       {ageOk && !geo.allowed && <p className="vault-note">Play is closed for this location ({geo.reasons.join(', ')}).</p>}
       {sweep.notice && <p className="vault-note" data-testid="slots-notice">{sweep.notice}</p>}
+      {lockedId && !openId && <p className="vault-note" data-testid="feature-lock">Finish the open feature on {slotById(lockedId)?.name ?? 'that cabinet'} before opening another title.</p>}
       {openId && ageOk && geo.allowed ? (
         <SweepSlot titleId={openId} onBack={() => setOpenId(null)} />
       ) : (
@@ -63,11 +66,11 @@ export function SlotsLobby({ onClose, embedded = false }: { onClose: () => void;
                 type="button"
                 className="slot-card"
                 data-testid={`open-slot-${title.id}`}
-                disabled={!ageOk || !geo.allowed}
+                disabled={!ageOk || !geo.allowed || Boolean(lockedId && lockedId !== title.id)}
                 onClick={() => setOpenId(title.id)}
                 style={{ ['--slot-trim' as string]: title.palette.trim, ['--slot-glow' as string]: title.palette.glow, background: `linear-gradient(180deg, ${title.palette.bg}, #0b0b10)` }}
               >
-                <span className="slot-card-kind">{title.kind === 'hold' ? 'Hold and win' : title.kind === 'jackpot' ? 'Jackpot' : title.kind === 'classic' ? 'Classic' : 'Video reels'}</span>
+                <span className="slot-card-kind">{title.kind === 'hold' ? 'Hold and win' : title.kind === 'jackpot' ? 'Jackpot' : title.kind === 'classic' ? 'Classic' : title.kind === 'cascade' || title.tumble ? 'Cascade' : 'Video reels'}</span>
                 <strong>{title.name}</strong>
                 <span>{title.tagline}</span>
               </button>
