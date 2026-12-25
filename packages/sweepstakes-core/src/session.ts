@@ -1,5 +1,5 @@
-import { bumpChallenge, challengeById, ensureChallenges, type ChallengeState } from './challenges';
-import { PAYOUT_HOLD_NOTE, weekKey, type Currency, type SweepConfig } from './config';
+import { bumpChallenge, challengeById, ensureChallenges, freshChallenges, type ChallengeState } from './challenges';
+import { FREE_PLAY_TOP_UP, FREE_PLAY_TOP_UP_BELOW, PAYOUT_HOLD_NOTE, dailyScReward, weekKey, type Currency, type SweepConfig } from './config';
 import { minePositions, minesMultiplier, payoutUnits, resolveCrash, resolveDice, resolvePlinko, type CrashParams, type DiceParams, type MinesParams, type PlinkoParams } from './games';
 import { HOUSE, Ledger, loadLedger, splitScStake, userBalances, type JournalEntry } from './ledger';
 import { addScore, emptyLeaderboard, hasPlayedToday, normalizeLeaderboard, switchPlayer, type LeaderboardState } from './leaderboard';
@@ -147,6 +147,8 @@ export type Profile = {
   coolOffUntil: number | null;
   selfExcludeUntil: number | null;
   lastDailyAt: number | null;
+  lastDailyScAt: number | null;
+  dailyScStreak: number;
   lastGiveawayAt: number | null;
   lastLeaderboardAt: number | null;
   lastContestAt: number | null;
@@ -240,7 +242,7 @@ export class SweepSession {
     });
     this.raffleTickets = snapshot?.raffleTickets ?? 0;
     this.elfBags = clone(snapshot?.elfBags ?? { gold: 0, emerald: 0, obsidian: 0, crown: 0 });
-    this.challenges = snapshot?.challenges ? clone(snapshot.challenges) : ensureChallenges(undefined, Date.now());
+    this.challenges = snapshot?.challenges ? clone(snapshot.challenges) : freshChallenges(Date.now());
     this.leaderboard = normalizeLeaderboard(clone(snapshot?.leaderboard ?? emptyLeaderboard()));
     this.purchases = clone(snapshot?.purchases ?? []);
     this.amoe = clone(snapshot?.amoe ?? []);
@@ -253,6 +255,8 @@ export class SweepSession {
       coolOffUntil: null,
       selfExcludeUntil: null,
       lastDailyAt: null,
+      lastDailyScAt: null,
+      dailyScStreak: 0,
       lastGiveawayAt: null,
       lastLeaderboardAt: null,
       lastContestAt: null,
@@ -269,6 +273,9 @@ export class SweepSession {
     });
     this.profile.legalName = this.profile.legalName ?? '';
     this.profile.playerName = this.profile.playerName ?? '';
+    this.profile.lastDailyScAt = this.profile.lastDailyScAt ?? null;
+    this.profile.dailyScStreak = this.profile.dailyScStreak ?? 0;
+    this.profile.currency = this.profile.currency === 'SC' ? 'SC' : 'GC';
     if (!this.jackpots.GC) this.jackpots.GC = emptyJackpots('GC');
     if (!this.jackpots.SC) this.jackpots.SC = emptyJackpots('SC');
   }
@@ -279,6 +286,8 @@ export class SweepSession {
     session.profile.deviceId = `device-${userId}`;
     session.profile.stakingBonusEnabled = config.stakingBonusEnabled;
     session.grantGc('signup', config.gcSignup, `signup:${userId}`, now);
+    if (config.scSignup > 0) session.grantScRedeemable('signup', config.scSignup, `signup-sc:${userId}`, now);
+    session.profile.currency = 'GC';
     return session;
   }
 
@@ -424,6 +433,28 @@ export class SweepSession {
     this.grantGc('daily', this.config.gcDaily, `daily:${this.userId}:${now}`, now);
     this.grantSc('daily', this.config.scDaily, `daily-sc:${this.userId}:${now}`, now);
     this.profile.lastDailyAt = now;
+  }
+
+  claimFreePlayTopUp(now = Date.now()) {
+    if (this.balances().gc >= FREE_PLAY_TOP_UP_BELOW) {
+      throw new SweepError('free-play', 'Free Play top-up is ready when Gold Coins drop below 5,000.');
+    }
+    this.grantGc('free_play_topup', FREE_PLAY_TOP_UP, `free-play:${this.userId}:${now}`, now);
+    this.profile.currency = 'GC';
+  }
+
+  claimDailySc(now = Date.now()) {
+    this.rollDay(now);
+    this.assertGate(now);
+    this.assertCooldown(this.profile.lastDailyScAt, now, 'Free daily Sweeps Coins are available 24 hours after the last claim.');
+    const continued = this.profile.lastDailyScAt != null && now - this.profile.lastDailyScAt < this.config.dailyCooldownMs * 2;
+    const streak = continued ? Math.min(7, (this.profile.dailyScStreak || 0) + 1) : 1;
+    const amount = dailyScReward(streak);
+    this.grantScRedeemable('daily_sc', amount, `daily-sc-free:${this.userId}:${now}`, now);
+    this.profile.dailyScStreak = streak;
+    this.profile.lastDailyScAt = now;
+    this.profile.currency = 'SC';
+    return { streak, amount };
   }
 
   claimGiveaway(now = Date.now()) {
@@ -775,7 +806,7 @@ export class SweepSession {
     game: LoungeGameId,
     stake: number,
     idempotencyKey: string,
-    extra: { variant?: PlinkoVariant; cards?: number; action?: 'stand' | 'hit'; boost?: boolean; comedy?: 'snail' | 'brunch' | 'groupchat'; rows?: 8 | 10 | 12 | 14 | 16; risk?: 'low' | 'medium' | 'high'; ticketId?: string; cashoutAt?: number; target?: number } = {},
+    extra: { variant?: PlinkoVariant; cards?: number; action?: 'stand' | 'hit'; boost?: boolean; comedy?: 'snail' | 'munchies' | 'hotbox'; rows?: 8 | 10 | 12 | 14 | 16; risk?: 'low' | 'medium' | 'high'; ticketId?: string; cashoutAt?: number; target?: number } = {},
     now = Date.now(),
   ): BetRecord {
     const prior = this.bets.find((bet) => bet.idempotencyKey === idempotencyKey);
@@ -801,14 +832,14 @@ export class SweepSession {
               : game === 'velvet-jackpot-plinko' ? 'velvet'
                 : game === 'turbo-rain-plinko' ? 'turbo'
                   : game === 'elves-plinko' ? 'elves'
-                    : game === 'gates-plinko' ? 'gates'
-                      : game === 'storm-plinko' ? 'storm'
+                    : game === 'gates-plinko' || game === 'multiplier-gates-plinko' ? 'gates'
+                      : game === 'storm-plinko' || game === '100-ball-storm-plinko' ? 'storm'
                         : game === 'vault-plinko' ? 'vault'
                           : 'classic'
     );
     const rows = extra.rows ?? 12;
     const risk = extra.risk ?? 'medium';
-    const charge = game === 'storm-plinko' ? stake * 100 : stake;
+    const charge = game === 'storm-plinko' || game === '100-ball-storm-plinko' ? stake * 100 : stake;
     let floats: number[] = [];
     let resolved: { payout: number; detail: string; public: unknown };
     if (game.includes('plinko')) {
@@ -820,9 +851,10 @@ export class SweepSession {
     } else if (game === 'blackjack' || game === 'penny-blackjack') {
       floats = drawFloats(this.fair, 52);
       resolved = resolveBlackjack(floats, stake, extra.action ?? 'stand', this.config.rtp);
-    } else if (game === 'penny-scratch' || game === 'scratch-ticket') {
+    } else if (game === 'penny-scratch' || game === 'scratch-ticket' || game === 'gold-scratch' || game === 'obsidian-scratch') {
       floats = drawFloats(this.fair, 9);
-      resolved = resolveScratch(floats, stake, this.config.rtp, extra.ticketId ?? (game === 'penny-scratch' ? 'copper-penny-foil' : 'classic-gold-scratch'));
+      const fallback = game === 'penny-scratch' ? 'copper-penny-foil' : game === 'obsidian-scratch' ? 'obsidian-luxe' : 'classic-gold-scratch';
+      resolved = resolveScratch(floats, stake, this.config.rtp, extra.ticketId ?? fallback);
     } else if (game === 'penny-slots' || game === 'penny-slots-crown' || game === 'penny-slots-rose') {
       floats = drawFloats(this.fair, 3);
       resolved = resolvePennySlots(floats, stake, this.config.rtp, game === 'penny-slots-crown' ? 'crown' : game === 'penny-slots-rose' ? 'rose' : 'classic');
@@ -837,7 +869,7 @@ export class SweepSession {
       resolved = resolvePennyWheel(floats[0], stake, this.config.rtp);
     } else {
       floats = drawFloats(this.fair, 9);
-      resolved = resolveComedySpin(floats, stake, extra.comedy ?? (game === 'comedy-brunch' ? 'brunch' : game === 'comedy-groupchat' ? 'groupchat' : 'snail'), this.config.rtp);
+      resolved = resolveComedySpin(floats, stake, extra.comedy ?? (game === 'comedy-munchies' ? 'munchies' : game === 'comedy-hotbox' ? 'hotbox' : 'snail'), this.config.rtp);
     }
     const fromUnplayed = this.takeStake(currency, charge, `${idempotencyKey}:stake`, now);
     this.fair.nonce += 1;
@@ -1218,6 +1250,21 @@ export class SweepSession {
       ],
     });
     this.lots.push(openLot(key, kind, amount, this.config.playthroughMultiplier));
+  }
+
+  private grantScRedeemable(kind: string, amount: number, key: string, now: number) {
+    if (this.ledger.has(key)) return;
+    this.post({
+      id: key,
+      idempotencyKey: key,
+      at: at(now),
+      currency: 'SC',
+      kind,
+      lines: [
+        { account: 'house_sc', owner: HOUSE, side: 'debit', amount },
+        { account: 'sc_redeemable_balance', owner: this.userId, side: 'credit', amount },
+      ],
+    });
   }
 
   private post(entry: JournalEntry) {

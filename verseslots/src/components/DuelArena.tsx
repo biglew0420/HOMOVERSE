@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { theme } from '../lib/theme';
 import type { LiveDuel } from '../lib/online';
 import { demoAudio } from '../lib/audio';
+import { thumbnailSrc } from '../lib/thumbnails';
 
 const shell: CSSProperties = {
   position: 'fixed',
@@ -71,6 +72,12 @@ export function DuelArena({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <b style={{ color: theme.gold, letterSpacing: 1 }}>1v1 Slot Duel</b>
         {finished && <button type="button" data-testid="close-duel" style={button} onClick={onClose}>Back to the plaza</button>}
+      </div>
+      <div className="game-hero" data-testid="hero-duel-arena" style={{ maxWidth: 640 }}>
+        <span className="game-card-art">
+          <img src={thumbnailSrc('duel-arena')} alt="" width={640} height={360} />
+          <span className="game-card-pill"><strong>1v1 Duel Arena</strong></span>
+        </span>
       </div>
       <p style={{ margin: 0 }}>Five spins each on the same house reels. Scores sync live. Winner takes the progression XP.</p>
       <div data-testid="duel-progress" style={{ height: 10, borderRadius: 999, background: '#1a1612', border: `1px solid ${theme.gold}66`, overflow: 'hidden' }}>

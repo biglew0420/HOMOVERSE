@@ -34,6 +34,18 @@ describe('slot catalog', () => {
     expect(SLOT_TITLES.some((title) => title.kind === 'cascade')).toBe(true);
     expect(slotById('vault-coin-lock')?.coin).toBe('coin');
     expect(slotById('homo-elves')?.bonusMark).toBe('ornament');
+    expect(slotById('golden-hour')?.kind).toBe('classic');
+    expect(slotById('leather-gold')?.reels).toBe(3);
+    expect(slotById('pride-reels')?.kind).toBe('video');
+    expect(slotById('pride-reels')?.tumble).toBeFalsy();
+    expect(slotById('fountain-royale')?.kind).toBe('video');
+    expect(slotById('fountain-royale')?.reels).toBe(5);
+    expect(slotById('diva-disco')?.tumble).toBeFalsy();
+    expect(slotById('four-tier-crowns')?.kind).toBe('jackpot');
+    expect(slotById('house-mark-hold')?.kind).toBe('hold');
+    expect(slotById('homo-elves')?.original).toBe(true);
+    expect(slotById('circuit-after-dark')?.original).toBe(true);
+    expect(slotById('the-regulars')?.original).toBe(true);
   });
 
   it('pays a full hold grid the locked values plus grand', () => {
@@ -62,6 +74,8 @@ describe('sweepstakes slots', () => {
     const result = session.playSlot('golden-hour', 20, 'slot-gc', NOW);
     expect(session.balances().gc).toBe(before - 20 + ('payout' in result ? result.payout : 0));
     expect(session.balances().scUnplayed).toBe(0);
+    expect(session.balances().gc).toBeGreaterThanOrEqual(50_000 - 20);
+    expect(session.balances().scRedeemable).toBe(200);
   });
 
   it('uses Sweeps Coins when that currency is selected and advances playthrough', () => {

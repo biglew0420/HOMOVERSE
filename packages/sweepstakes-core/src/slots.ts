@@ -25,9 +25,13 @@ export type SlotTitle = {
   bonusMark?: string;
   bonus?: SlotBonusKind;
   tumblePays?: Record<string, TumblePay[]>;
+  /** Original HOMOVERSE character cabinets. */
+  original?: boolean;
   /** Line pays as multiples of the line stake. */
   pays: Record<string, { 3?: number; 4?: number; 5?: number }>;
 };
+
+export const HOMO_ORIGINAL_IDS = ['homo-elves', 'circuit-after-dark', 'the-regulars'] as const;
 
 export type JackpotMeters = Record<JackpotTier, number>;
 
@@ -138,15 +142,6 @@ export const SLOT_TITLES: SlotTitle[] = [
       { id: 'hmark', label: 'HOMO H', weight: 2 },
     ],
     wild: 'hmark',
-    tumble: true,
-    minTumble: 6,
-    scatter: 'heart',
-    tumblePays: {
-      star: [{ min: 6, pay: 1 }, { min: 8, pay: 2 }, { min: 10, pay: 5 }, { min: 12, pay: 12 }],
-      flag: [{ min: 6, pay: 2 }, { min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 18 }],
-      heart: [{ min: 6, pay: 3 }, { min: 8, pay: 6 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }],
-      hmark: [{ min: 6, pay: 4 }, { min: 8, pay: 10 }, { min: 10, pay: 20 }, { min: 12, pay: 40 }],
-    },
     pays: { star: { 3: 4, 4: 10, 5: 20 }, flag: { 3: 6, 4: 14, 5: 30 }, heart: { 3: 10, 4: 24, 5: 50 }, hmark: { 3: 16, 4: 40, 5: 80 } },
   }),
   title({
@@ -181,16 +176,6 @@ export const SLOT_TITLES: SlotTitle[] = [
       { id: 'disco', label: 'Disco Ball', weight: 2 },
     ],
     wild: 'disco',
-    tumble: true,
-    minTumble: 6,
-    scatter: 'tiara',
-    tumblePays: {
-      fan: [{ min: 6, pay: 1 }, { min: 8, pay: 2 }, { min: 10, pay: 4 }, { min: 12, pay: 10 }],
-      lips: [{ min: 6, pay: 1 }, { min: 8, pay: 3 }, { min: 10, pay: 6 }, { min: 12, pay: 14 }],
-      heel: [{ min: 6, pay: 2 }, { min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 18 }],
-      tiara: [{ min: 6, pay: 3 }, { min: 8, pay: 6 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }],
-      disco: [{ min: 6, pay: 5 }, { min: 8, pay: 12 }, { min: 10, pay: 24 }, { min: 12, pay: 48 }],
-    },
     pays: { fan: { 3: 3, 4: 8, 5: 16 }, lips: { 3: 5, 4: 12, 5: 24 }, heel: { 3: 8, 4: 18, 5: 36 }, tiara: { 3: 12, 4: 28, 5: 56 }, disco: { 3: 20, 4: 48, 5: 90 } },
   }),
   title({
@@ -208,15 +193,6 @@ export const SLOT_TITLES: SlotTitle[] = [
       { id: 'hmark', label: 'Gold H', weight: 2 },
     ],
     wild: 'hmark',
-    tumble: true,
-    minTumble: 6,
-    scatter: 'mask',
-    tumblePays: {
-      rose: [{ min: 6, pay: 1 }, { min: 8, pay: 2 }, { min: 10, pay: 5 }, { min: 12, pay: 12 }],
-      lamp: [{ min: 6, pay: 2 }, { min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 16 }],
-      mask: [{ min: 6, pay: 3 }, { min: 8, pay: 6 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }],
-      hmark: [{ min: 6, pay: 4 }, { min: 8, pay: 10 }, { min: 10, pay: 20 }, { min: 12, pay: 40 }],
-    },
     pays: { rose: { 3: 4, 4: 10, 5: 18 }, lamp: { 3: 6, 4: 14, 5: 28 }, mask: { 3: 10, 4: 22, 5: 48 }, hmark: { 3: 18, 4: 40, 5: 88 } },
   }),
   title({
@@ -234,32 +210,24 @@ export const SLOT_TITLES: SlotTitle[] = [
       { id: 'mannequin', label: 'House Form', weight: 2 },
     ],
     wild: 'mannequin',
-    tumble: true,
-    minTumble: 6,
-    scatter: 'silk',
-    tumblePays: {
-      thread: [{ min: 6, pay: 1 }, { min: 8, pay: 2 }, { min: 10, pay: 5 }, { min: 12, pay: 12 }],
-      shears: [{ min: 6, pay: 2 }, { min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 16 }],
-      silk: [{ min: 6, pay: 3 }, { min: 8, pay: 6 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }],
-      mannequin: [{ min: 6, pay: 4 }, { min: 8, pay: 10 }, { min: 10, pay: 20 }, { min: 12, pay: 40 }],
-    },
     pays: { thread: { 3: 4, 4: 9, 5: 18 }, shears: { 3: 6, 4: 14, 5: 26 }, silk: { 3: 10, 4: 24, 5: 50 }, mannequin: { 3: 16, 4: 36, 5: 80 } },
   }),
   title({
     id: 'fountain-royale',
     name: 'Fountain Royale',
-    kind: 'classic',
-    tagline: 'The plaza fountain, cut down to three reels.',
-    reels: 3,
-    rows: 1,
+    kind: 'video',
+    tagline: 'The plaza fountain, five reels of marble and gold.',
+    reels: 5,
+    rows: 3,
     palette: { bg: '#0b0b10', trim: '#D4AF37', glow: '#E0C36A', text: '#F4EEE2' },
     symbols: [
-      { id: 'drop', label: 'Water Drop', weight: 5 },
-      { id: 'marble', label: 'Black Marble', weight: 4 },
+      { id: 'drop', label: 'Water Drop', weight: 6 },
+      { id: 'marble', label: 'Black Marble', weight: 5 },
       { id: 'laurel', label: 'Laurel', weight: 3 },
       { id: 'hmark', label: 'Gold H', weight: 2 },
     ],
-    pays: { drop: { 3: 4 }, marble: { 3: 8 }, laurel: { 3: 14 }, hmark: { 3: 24 } },
+    wild: 'hmark',
+    pays: { drop: { 3: 4, 4: 10, 5: 20 }, marble: { 3: 6, 4: 14, 5: 28 }, laurel: { 3: 10, 4: 22, 5: 46 }, hmark: { 3: 16, 4: 38, 5: 84 } },
   }),
   title({
     id: 'plaza-lanterns',
@@ -276,15 +244,6 @@ export const SLOT_TITLES: SlotTitle[] = [
       { id: 'hmark', label: 'Gold H', weight: 2 },
     ],
     wild: 'hmark',
-    tumble: true,
-    minTumble: 6,
-    scatter: 'dove',
-    tumblePays: {
-      lantern: [{ min: 6, pay: 1 }, { min: 8, pay: 2 }, { min: 10, pay: 5 }, { min: 12, pay: 12 }],
-      key: [{ min: 6, pay: 2 }, { min: 8, pay: 4 }, { min: 10, pay: 8 }, { min: 12, pay: 16 }],
-      dove: [{ min: 6, pay: 3 }, { min: 8, pay: 6 }, { min: 10, pay: 12 }, { min: 12, pay: 24 }],
-      hmark: [{ min: 6, pay: 4 }, { min: 8, pay: 10 }, { min: 10, pay: 20 }, { min: 12, pay: 40 }],
-    },
     pays: { lantern: { 3: 4, 4: 10, 5: 20 }, key: { 3: 6, 4: 14, 5: 28 }, dove: { 3: 10, 4: 22, 5: 46 }, hmark: { 3: 16, 4: 38, 5: 84 } },
   }),
   title({
@@ -384,6 +343,7 @@ export const SLOT_TITLES: SlotTitle[] = [
     id: 'homo-elves',
     name: 'Homo Elves',
     kind: 'cascade',
+    original: true,
     tagline: 'The workshop is open. Nobody is explaining the mistletoe.',
     reels: 6,
     rows: 5,
@@ -422,6 +382,7 @@ export const SLOT_TITLES: SlotTitle[] = [
     id: 'circuit-after-dark',
     name: 'Circuit After Dark',
     kind: 'cascade',
+    original: true,
     tagline: 'Night session. The lighting is doing the most.',
     reels: 6,
     rows: 5,
@@ -455,6 +416,7 @@ export const SLOT_TITLES: SlotTitle[] = [
     id: 'the-regulars',
     name: 'The Regulars',
     kind: 'cascade',
+    original: true,
     tagline: 'Your stool is taken. It has been taken since 2014. Sit anyway.',
     reels: 6,
     rows: 5,

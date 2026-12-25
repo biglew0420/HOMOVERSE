@@ -187,6 +187,9 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
   const standalone = typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
   const [fading, setFading] = useState(false);
   const [displayName, setDisplayName] = useState(boot.displayName);
+  const [nameDraft, setNameDraft] = useState(boot.displayName);
+  const [namePrompt, setNamePrompt] = useState(!boot.displayName.trim());
+  const [profile, setProfile] = useState<LivePlayer | null>(null);
   const [muted, setMuted] = useState(demoAudio.muted);
   const [adaptive, setAdaptive] = useState(() => initialAdaptive(loadQualityId(
     typeof localStorage === 'undefined' ? null : localStorage.getItem(QUALITY_STORAGE_KEY),
@@ -355,6 +358,10 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
     color: player.color,
     name: player.name,
     status: player.status === 'idle' ? 'idle' : 'active',
+    liveStatus: player.status,
+    level: player.level,
+    xp: player.xp,
+    planet: player.planet,
   }));
   const visibleOthers = liveOthers.length > 0 ? liveOthers : others;
 
@@ -383,7 +390,7 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
   const here = visibleOthers.filter((o) => o.status !== 'offline').length + 1;
   const completedDuel = world.recent.find((duel) => duel.status === 'complete' && duel.id !== dismissedDuel && (duel.challenger.id === playerId || duel.opponent.id === playerId)) ?? null;
   const shownDuel = world.active ?? completedDuel;
-  const overlayOpen = openStore != null || activity !== null || fading || Boolean(shownDuel) || world.incoming.length > 0;
+  const overlayOpen = openStore != null || activity !== null || fading || Boolean(shownDuel) || world.incoming.length > 0 || namePrompt || Boolean(profile);
 
   const tagColor = !memberUnlocked ? undefined : rank === 'velvet' ? theme.mauve : rank === 'gold' ? theme.goldBright : theme.gold;
 
@@ -403,7 +410,12 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
         memberBadge={memberUnlocked}
         tagColor={tagColor}
         rank={rank}
-        displayName={displayName}
+        displayName={displayName || me.name}
+        playerLevel={levelFromXp(progress.xp)}
+        onSelectPlayer={(other) => {
+          const live = world.players.find((player) => player.id === other.id);
+          if (live) setProfile(live);
+        }}
         quality={quality}
         autoQuality={autoQuality}
         onQualityDecline={() => setAdaptive((s) => declineQuality(s))}
@@ -449,6 +461,7 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
         onMute={() => demoAudio.toggle()}
         displayName={displayName}
         onDisplayName={setDisplayName}
+        onEditName={() => { setNameDraft(displayName); setNamePrompt(true); }}
         onWalkTo={(id) => goToStore(id, 'walk')}
         onJumpTo={(id) => goToStore(id, 'jump')}
         homov={homov}
@@ -550,7 +563,38 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
           onClose={() => setDismissedDuel(shownDuel.id)}
         />
       )}
-      {tourOpen && (
+      {namePrompt && (
+        <div data-testid="username-prompt" style={{ position: 'fixed', inset: 0, zIndex: 82, background: '#0B0B10cc', display: 'grid', placeItems: 'center', padding: 16 }}>
+          <form
+            style={{ width: 'min(420px, 100%)', background: '#0B0B10', border: '1px solid #C9A45B', borderRadius: 16, padding: 16, color: '#F4EEE2', display: 'grid', gap: 10 }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              const next = nameDraft.trim().slice(0, 24);
+              if (next.length < 2) return;
+              setDisplayName(next);
+              setNamePrompt(false);
+            }}
+          >
+            <b style={{ color: '#E0C36A' }}>Pick your HOMOVERSE username</b>
+            <p style={{ margin: 0 }}>This name floats over your avatar and syncs to live players. You can edit it anytime from the HUD.</p>
+            <input data-testid="username-input" value={nameDraft} maxLength={24} placeholder="Your name" onChange={(event) => setNameDraft(event.target.value)} style={{ minHeight: 44, borderRadius: 10, border: '1px solid #C9A45B', background: '#14120e', color: '#F4EEE2', padding: '8px 12px' }} />
+            <button type="submit" data-testid="username-save" style={{ minHeight: 44, borderRadius: 10, border: '1px solid #C9A45B', background: '#E0C36A', color: '#0B0B10', fontWeight: 700 }}>Save &amp; Play</button>
+          </form>
+        </div>
+      )}
+      {profile && (
+        <div data-testid="player-profile" style={{ position: 'fixed', inset: 0, zIndex: 76, background: '#0B0B10aa', display: 'grid', placeItems: 'center', padding: 16 }} onClick={() => setProfile(null)}>
+          <div style={{ width: 'min(380px, 100%)', background: '#0B0B10', border: '1px solid #C9A45B', borderRadius: 16, padding: 16, color: '#F4EEE2', display: 'grid', gap: 8 }} onClick={(event) => event.stopPropagation()}>
+            <b style={{ color: '#E0C36A' }}>{profile.name}</b>
+            <div>Level {profile.level} · {profile.xp} XP</div>
+            <div>Planet {profile.planet}</div>
+            <div>Status {profile.status === 'playing' ? 'Playing' : profile.status === 'idle' ? 'Idle' : 'Active'}</div>
+            <button type="button" data-testid="profile-challenge" style={{ minHeight: 44, borderRadius: 10, border: '1px solid #C9A45B', background: '#E0C36A', color: '#0B0B10', fontWeight: 700 }} onClick={() => { sendChallenge(profile); setProfile(null); }}>Challenge to 1v1 Slot Duel</button>
+            <button type="button" data-testid="profile-close" style={{ minHeight: 40, borderRadius: 10, border: '1px solid #C9A45B', background: '#14120e', color: '#F4EEE2' }} onClick={() => setProfile(null)}>Close</button>
+          </div>
+        </div>
+      )}
+      {tourOpen && !namePrompt && (
         <div data-testid="welcome-tour" style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#0B0B10cc', display: 'grid', placeItems: 'center', padding: 16 }}>
           <div style={{ width: 'min(420px, 100%)', background: '#0B0B10', border: '1px solid #C9A45B', borderRadius: 16, padding: 16, color: '#F4EEE2' }}>
             <b style={{ color: '#E0C36A' }}>Welcome to HOMOVERSE</b>

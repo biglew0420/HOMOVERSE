@@ -141,7 +141,7 @@ export const SHOPS: ShopDef[] = [
     material: 'stucco',
     signColor: '#c9a45b',
     awningColor: '#7dcea0',
-    searchHint: 'Groovy Cloud Snail · funny house games',
+    searchHint: 'Groovy Cloud Snail · Couch-Lock Showstopper · Hotbox Trans Superstar',
   },
   {
     id: 'bingo-lounge',

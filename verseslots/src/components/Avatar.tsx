@@ -8,7 +8,7 @@ import { lookInput } from '../lib/lookInput';
 import { Collar, GoldHPin, Head } from './CharacterBits';
 import { moveInput } from '../lib/moveInput';
 
-const STATUS = { active: '#3f3', idle: '#fc3', offline: '#777' } as const;
+const STATUS = { active: '#3f3', idle: '#fc3', playing: '#e0c36a', offline: '#777' } as const;
 
 type Sim = { x: number; z: number };
 
@@ -25,6 +25,8 @@ export function Avatar({
   rigged = false,
   motion = 'idle',
   physical = false,
+  level,
+  onSelect,
 }: {
   x: number;
   z: number;
@@ -38,9 +40,12 @@ export function Avatar({
   rigged?: boolean;
   motion?: ManMotion;
   physical?: boolean;
+  level?: number;
+  onSelect?: () => void;
 }) {
   const speed = useRef(0);
   const lastPos = useRef<{ x: number; z: number } | null>(null);
+  const shown = useRef({ x, z });
   const group = useRef<Group>(null);
   const legL = useRef<Group>(null);
   const legR = useRef<Group>(null);
@@ -72,12 +77,22 @@ export function Avatar({
       if (armL.current) armL.current.rotation.x = -swing * 0.55;
       if (armR.current) armR.current.rotation.x = swing * 0.55;
     } else {
-      body.position.set(x, 0, z);
+      const blend = 1 - Math.exp(-8 * Math.max(1e-3, delta));
+      shown.current.x += (x - shown.current.x) * blend;
+      shown.current.z += (z - shown.current.z) * blend;
+      body.position.set(shown.current.x, 0, shown.current.z);
     }
   });
 
   return (
-    <group ref={group} position={[x, 0, z]} userData={{ camIgnore: true }}>
+    <group
+      ref={group}
+      position={[x, 0, z]}
+      userData={{ camIgnore: true }}
+      onClick={onSelect ? (event) => { event.stopPropagation(); onSelect(); } : undefined}
+      onPointerOver={onSelect ? () => { document.body.style.cursor = 'pointer'; } : undefined}
+      onPointerOut={onSelect ? () => { document.body.style.cursor = 'auto'; } : undefined}
+    >
       {rigged ? (
         <Suspense fallback={null}>
           <group>
@@ -220,7 +235,27 @@ export function Avatar({
       </mesh>
         </>
       )}
-      {showLabel && name && <Html position={[0, 1.98, 0]} center zIndexRange={[2, 0]} style={{ fontSize: 11, whiteSpace: 'nowrap', color: '#f6edd6', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>{name}</Html>}
+      {showLabel && name && (
+        <Html position={[0, 2.12, 0]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+          <div
+            data-testid={`avatar-tag-${name}`}
+            style={{
+              whiteSpace: 'nowrap',
+              color: '#e0c36a',
+              background: '#0b0b10ee',
+              border: '1px solid #c9a45b',
+              borderRadius: 999,
+              padding: '2px 8px',
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: 0.3,
+              boxShadow: '0 0 10px #c9a45b55',
+            }}
+          >
+            {name}{level ? ` · Lv ${level}` : ''}
+          </div>
+        </Html>
+      )}
     </group>
   );
 }

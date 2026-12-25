@@ -29,9 +29,11 @@ export type LoungeGameId =
   | 'penny-dice'
   | 'penny-crash'
   | 'penny-wheel'
+  | 'gold-scratch'
+  | 'obsidian-scratch'
   | 'comedy-snail'
-  | 'comedy-brunch'
-  | 'comedy-groupchat'
+  | 'comedy-munchies'
+  | 'comedy-hotbox'
   | 'classic-gold-plinko'
   | 'bingo'
   | 'twin-split-plinko'
@@ -41,6 +43,8 @@ export type LoungeGameId =
   | 'gates-plinko'
   | 'storm-plinko'
   | 'vault-plinko'
+  | 'multiplier-gates-plinko'
+  | '100-ball-storm-plinko'
   | 'hold-slots'
   | 'homo-elves'
   | 'elves-plinko'
@@ -66,9 +70,11 @@ export const GAME_TIER: Record<LoungeGameId, BetTier> = {
   'penny-dice': 'penny',
   'penny-crash': 'penny',
   'penny-wheel': 'penny',
+  'gold-scratch': 'dime',
+  'obsidian-scratch': 'twenty',
   'comedy-snail': 'dime',
-  'comedy-brunch': 'dime',
-  'comedy-groupchat': 'dime',
+  'comedy-munchies': 'dime',
+  'comedy-hotbox': 'dime',
   'classic-gold-plinko': 'dime',
   bingo: 'dime',
   'twin-split-plinko': 'twenty',
@@ -76,8 +82,10 @@ export const GAME_TIER: Record<LoungeGameId, BetTier> = {
   'velvet-jackpot-plinko': 'twenty',
   'turbo-rain-plinko': 'twenty',
   'gates-plinko': 'twenty',
-  'storm-plinko': 'twenty',
+  'storm-plinko': 'dollar',
   'vault-plinko': 'dime',
+  'multiplier-gates-plinko': 'twenty',
+  '100-ball-storm-plinko': 'dollar',
   'hold-slots': 'twenty',
   'homo-elves': 'dollar',
   'elves-plinko': 'dollar',
@@ -317,14 +325,42 @@ export function resolveBlackjack(
   };
 }
 
+export const SCRATCH_MARKS = ['STAR', 'BAR', 'VAULT', 'DIAMOND', 'CROWN', 'HOMOCOIN'] as const;
+export type ScratchMark = (typeof SCRATCH_MARKS)[number];
+
+export const SCRATCH_PAY: Record<ScratchMark, number> = {
+  STAR: 3,
+  BAR: 4,
+  VAULT: 6,
+  DIAMOND: 8,
+  CROWN: 10,
+  HOMOCOIN: 12,
+};
+
 export function resolveScratch(
   floats: readonly number[],
   stake: number,
   rtp = HOUSE_RTP,
-  ticketId = 'copper-penny-foil',
+  ticketId?: string,
 ): { payout: number; detail: string; public: { cells: string[]; match: string | null; ticketId?: string; ticketName?: string } } {
-  const resolved = resolveScratchTicket(floats, stake, ticketId, rtp);
-  return { payout: capPayout(stake, resolved.payout), detail: resolved.detail, public: resolved.public };
+  if (ticketId) {
+    const resolved = resolveScratchTicket(floats, stake, ticketId, rtp);
+    return { payout: capPayout(stake, resolved.payout), detail: resolved.detail, public: resolved.public };
+  }
+  const marks = SCRATCH_MARKS;
+  const cells = Array.from({ length: 9 }, (_, i) => marks[Math.min(marks.length - 1, Math.floor((floats[i] ?? 0) * marks.length))]);
+  const counts = new Map<string, number>();
+  for (const cell of cells) counts.set(cell, (counts.get(cell) ?? 0) + 1);
+  let match: string | null = null;
+  let multiple = 0;
+  for (const [mark, count] of counts) {
+    if (count >= 3) {
+      match = mark;
+      multiple = Math.max(multiple, SCRATCH_PAY[mark as ScratchMark] ?? 3);
+    }
+  }
+  const payout = capPayout(stake, Math.floor(stake * multiple * rtp));
+  return { payout, detail: match ? `Scratch match ${match}. Returned ${payout}.` : 'No scratch match.', public: { cells, match } };
 }
 
 export function resolvePennySlots(
@@ -366,26 +402,34 @@ export function resolvePennyWheel(
   return { payout, detail: `Penny Wheel landed ${picked.slice}. Returned ${payout}.`, public: { slice: picked.slice, multiplier: picked.multiplier } };
 }
 
+export type ComedyTitle = 'snail' | 'munchies' | 'hotbox';
+
+export const COMEDY_BAGS: Record<ComedyTitle, readonly string[]> = {
+  snail: ['cloud', 'snail', 'munchie', 'lava', 'groove'],
+  munchies: ['couch', 'nacho', 'vogue', 'disco', 'crown'],
+  hotbox: ['neon', 'star', 'sash', 'spotlight', 'superstar'],
+};
+
 export function resolveComedySpin(
   floats: readonly number[],
   stake: number,
-  title: 'snail' | 'brunch' | 'groupchat',
+  title: ComedyTitle,
   rtp = HOUSE_RTP,
-): { payout: number; detail: string; public: { grid: string[]; title: string } } {
-  const bags = {
-    snail: ['cloud', 'snail', 'leaf', 'shade', 'groove'],
-    brunch: ['mimosa', 'wait', 'toast', 'shade', 'check'],
-    groupchat: ['typing', 'seen', 'mute', 'pin', 'leave'],
-  } as const;
-  const bag = bags[title];
+): { payout: number; detail: string; public: { grid: string[]; reels: string[]; title: string } } {
+  const bag = COMEDY_BAGS[title];
   const grid = Array.from({ length: 9 }, (_, i) => bag[Math.min(bag.length - 1, Math.floor((floats[i] ?? 0) * bag.length))]);
+  const reels = [grid[1], grid[4], grid[7]];
+  const line = reels[0] === reels[1] && reels[1] === reels[2];
   const counts = new Map<string, number>();
   for (const cell of grid) counts.set(cell, (counts.get(cell) ?? 0) + 1);
   let best = 0;
   for (const count of counts.values()) best = Math.max(best, count);
-  const multiple = best >= 6 ? 8 : best >= 5 ? 4 : best >= 4 ? 2 : 0;
+  const multiple = line ? 10 : best >= 6 ? 8 : best >= 5 ? 4 : best >= 4 ? 2 : 0;
   const payout = capPayout(stake, Math.floor(stake * multiple * rtp));
-  return { payout, detail: `${title} cascade count ${best}. Returned ${payout}.`, public: { grid, title } };
+  const detail = line
+    ? `${title} line ${reels[0]}. Returned ${payout}.`
+    : `${title} window count ${best}. Returned ${payout}.`;
+  return { payout, detail, public: { grid, reels, title } };
 }
 
 export type ElfId = 'gold' | 'emerald' | 'obsidian' | 'crown';

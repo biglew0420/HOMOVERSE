@@ -1,4 +1,4 @@
-export { DEMO_BANNER, DEMO_PAYOUT_STOP, HOUSE_BANNER, HGC_DISCLAIMER, PAYOUT_HOLD_NOTE, HOMO_TOKEN, NPP_DISCLAIMER, defaultConfig, effectiveStakingCap, formatGc, formatHgc, formatSc, freePathWeeklySc, maxPackageBonus, weekKey } from './config';
+export { DEMO_BANNER, DEMO_PAYOUT_STOP, FREE_PLAY_TOP_UP, FREE_PLAY_TOP_UP_BELOW, HOUSE_BANNER, HGC_DISCLAIMER, PAYOUT_HOLD_NOTE, HOMO_TOKEN, NPP_DISCLAIMER, dailyScReward, defaultConfig, effectiveStakingCap, formatGc, formatHgc, formatSc, freePathWeeklySc, maxPackageBonus, weekKey } from './config';
 export type { Currency, PackageDef, SweepConfig } from './config';
 export { hmacSha256Hex, sha256Hex } from './hash';
 export { crashPoint, diceOutcome, minePositions, minesMultiplier, plinkoExpectedReturn, plinkoMultipliers, resolveCrash, resolveDice, resolvePlinko } from './games';
@@ -48,7 +48,7 @@ export { DAILY_CHALLENGES, dayKey, ensureChallenges, freshChallenges } from './c
 export type { ChallengeDef, ChallengeProgress, ChallengeState } from './challenges';
 export { currentRank, dailyBoard, emptyLeaderboard, hasPlayedToday, rankedBoard, weeklyBoard } from './leaderboard';
 export type { BoardRow, BoardScore, LeaderboardState, PlayerEntry, RankMetric, RankedRow } from './leaderboard';
-export { HIGH_ROLLER_STAKES, JACKPOT_SEED, JACKPOT_TIERS, SLOT_STAKES, SLOT_TITLES, slotById, resolveSlotSpin, settleHold, pickSymbol, slotFloatCount } from './slots';
+export { HIGH_ROLLER_STAKES, HOMO_ORIGINAL_IDS, JACKPOT_SEED, JACKPOT_TIERS, SLOT_STAKES, SLOT_TITLES, slotById, resolveSlotSpin, settleHold, pickSymbol, slotFloatCount } from './slots';
 export type { CoinCell, JackpotMeters, JackpotTier, SlotBonusKind, SlotGrid, SlotKind, SlotSpinResult, SlotTitle, TumblePay } from './slots';
 export { HOUSE, Ledger, accountCurrency, assertEntry, journalTotals, loadLedger, splitScStake, summed, userBalances } from './ledger';
 export type { Account, Balances, JournalEntry, Line } from './ledger';
@@ -93,5 +93,8 @@ export {
   resolveScratch,
   surpriseJackpotDrop,
   weekendWindow,
+  COMEDY_BAGS,
+  SCRATCH_MARKS,
+  SCRATCH_PAY,
 } from './lounge';
-export type { BetTier, BingoCard, ElfId, LiveBall, LoungeGameId, PlinkoVariant } from './lounge';
+export type { BetTier, BingoCard, ComedyTitle, ElfId, LiveBall, LoungeGameId, PlinkoVariant, ScratchMark } from './lounge';

@@ -46,7 +46,10 @@ describe('bet ladder', () => {
     expect(minStake('penny-slots', 'SC')).toBe(1);
     expect(minStake('penny-plinko', 'GC')).toBe(1);
     expect(minStake('comedy-snail', 'SC')).toBe(10);
+    expect(minStake('comedy-munchies', 'SC')).toBe(10);
+    expect(minStake('comedy-hotbox', 'GC')).toBe(10);
     expect(minStake('twin-split-plinko', 'SC')).toBe(20);
+    expect(minStake('100-ball-storm-plinko', 'SC')).toBe(100);
     expect(minStake('homo-elves', 'SC')).toBe(100);
     expect(() => assertStake('homo-elves', 'SC', 20)).toThrow(/1.00 SC/);
     expect(() => assertStake('penny-scratch', 'SC', 1)).not.toThrow();
@@ -64,6 +67,10 @@ describe('plinko lounge math', () => {
   it('drops five Turbo Rain balls and can mark Velvet jackpot edges', () => {
     const turbo = resolveLoungePlinko(Array.from({ length: 40 }, () => 0.4), 20, 'turbo');
     expect(turbo.public.balls).toHaveLength(5);
+    const storm = resolveLoungePlinko(Array.from({ length: 800 }, () => 0.4), 100, 'storm');
+    expect(storm.public.balls).toHaveLength(100);
+    const gates = resolveLoungePlinko(Array.from({ length: 24 }, () => 0.9), 20, 'gates');
+    expect(gates.public.balls).toHaveLength(1);
     const velvet = resolveLoungePlinko(Array.from({ length: 12 }, () => 0.01), 100, 'velvet');
     expect(velvet.public.jackpotWon).toBe('grand');
   });
@@ -83,7 +90,10 @@ describe('bingo blackjack scratch comedy', () => {
     expect(blackjackValue(['AS', 'KH'])).toBe(21);
     expect(resolveBlackjack(floats, 100, 'stand').public.player).toHaveLength(2);
     expect(resolveScratch(floats, 1).public.cells).toHaveLength(9);
+    expect(resolveScratch(floats, 1).public.cells.every((cell) => ['STAR', 'BAR', 'VAULT', 'DIAMOND', 'CROWN', 'HOMOCOIN'].includes(cell))).toBe(true);
     expect(resolveComedySpin(floats, 10, 'snail').public.grid).toHaveLength(9);
+    expect(resolveComedySpin(floats, 10, 'munchies').public.reels).toHaveLength(3);
+    expect(resolveComedySpin(floats, 10, 'hotbox').public.title).toBe('hotbox');
     expect(resolvePennySlots(floats, 1).public.reels).toHaveLength(3);
   });
 });

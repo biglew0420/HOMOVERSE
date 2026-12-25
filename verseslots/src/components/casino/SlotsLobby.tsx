@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
-import { SLOT_TITLES, ageAllowed, evaluateGeofence, slotById, type SlotKind } from '@sweep';
+import { HOMO_ORIGINAL_IDS, SLOT_TITLES, ageAllowed, evaluateGeofence, slotById, type SlotKind } from '@sweep';
 import { CurrencyBar } from './CurrencyBar';
-import { GameArt } from './GameArt';
+import { GameCard } from './GameCard';
 import { SweepSlot } from './SweepSlot';
 import { useSweep } from './SweepProvider';
 
-const FILTERS: Array<{ id: 'all' | SlotKind; label: string }> = [
+type FilterId = 'all' | 'originals' | SlotKind;
+
+const FILTERS: Array<{ id: FilterId; label: string }> = [
   { id: 'all', label: 'All slots' },
+  { id: 'originals', label: 'HOMO Originals' },
   { id: 'classic', label: 'Classic' },
   { id: 'video', label: 'Video reels' },
   { id: 'cascade', label: 'Cascade' },
@@ -14,13 +17,25 @@ const FILTERS: Array<{ id: 'all' | SlotKind; label: string }> = [
   { id: 'jackpot', label: 'Jackpots' },
 ];
 
+function kindLabel(kind: SlotKind) {
+  if (kind === 'hold') return 'Hold and win';
+  if (kind === 'jackpot') return 'Jackpot';
+  if (kind === 'classic') return 'Classic';
+  if (kind === 'cascade') return 'Cascade';
+  return 'Video reels';
+}
+
 export function SlotsLobby({ onClose, embedded = false }: { onClose: () => void; embedded?: boolean }) {
   const sweep = useSweep();
   const snap = sweep.snap;
-  const [filter, setFilter] = useState<'all' | SlotKind>('all');
+  const [filter, setFilter] = useState<FilterId>('all');
   const [openId, setOpenId] = useState<string | null>(snap?.openHold?.titleId ?? snap?.openBonus?.titleId ?? null);
   const [dob, setDob] = useState('1990-01-01');
-  const titles = useMemo(() => SLOT_TITLES.filter((title) => filter === 'all' || title.kind === filter || (filter === 'cascade' && title.tumble)), [filter]);
+  const titles = useMemo(() => SLOT_TITLES.filter((title) => {
+    if (filter === 'all') return true;
+    if (filter === 'originals') return Boolean(title.original) || (HOMO_ORIGINAL_IDS as readonly string[]).includes(title.id);
+    return title.kind === filter;
+  }), [filter]);
   const lockedId = snap?.openHold?.titleId ?? snap?.openBonus?.titleId ?? null;
 
   if (!snap) return <div className={embedded ? 'slots-lobby embedded' : 'slots-lobby'} data-testid="slots-lobby">Opening the slots floor…</div>;
@@ -39,7 +54,7 @@ export function SlotsLobby({ onClose, embedded = false }: { onClose: () => void;
         {!embedded && <button type="button" data-testid="close-slots-lobby" onClick={onClose}>Back to the mall</button>}
       </header>
       {!embedded && <CurrencyBar />}
-      <p className="vault-lead">Original HOMOVERSE cabinets, including Homo Elves and the cascade floor. Gold Coins for entertainment. Sweeps Coins as promotional entries. Switch the coin, then pick a title. Hold-and-win locks coins. Jackpot cabinets show Mini, Minor, Major, and Grand. Cascade titles pop winners and drop new symbols in.</p>
+      <p className="vault-lead">Original HOMOVERSE cabinets. Hold-and-win locks coins. Jackpot cabinets show Mini, Minor, Major, and Grand. Classic titles keep three quiet reels. Video titles play five themed reels. Cascade titles pop winners and drop new symbols in. HOMO Originals star Homo Elves, Circuit After Dark, and The Regulars.</p>
       {!ageOk && (
         <form className="vault-card" onSubmit={(event) => { event.preventDefault(); sweep.setDob(dob); }}>
           <b className="vault-section-title">Age check</b>
@@ -62,18 +77,18 @@ export function SlotsLobby({ onClose, embedded = false }: { onClose: () => void;
           </div>
           <div className="slots-grid" data-testid="slots-grid-lobby">
             {titles.map((title) => (
-              <button
+              <GameCard
                 key={title.id}
-                type="button"
-                className="slot-card"
-                data-testid={`open-slot-${title.id}`}
+                slug={title.id}
+                title={title.name}
+                kind={title.original ? 'HOMO Original' : kindLabel(title.kind)}
+                blurb={title.tagline}
+                testId={`open-slot-${title.id}`}
                 disabled={!ageOk || !geo.allowed || Boolean(lockedId && lockedId !== title.id)}
+                trim={title.palette.trim}
+                glow={title.palette.glow}
                 onClick={() => setOpenId(title.id)}
-                style={{ ['--slot-trim' as string]: title.palette.trim, ['--slot-glow' as string]: title.palette.glow, background: `linear-gradient(180deg, ${title.palette.bg}, #0b0b10)` }}
-              >
-                <GameArt title={title.name} emblem={title.name.slice(0, 2).toUpperCase()} accent={title.palette.trim} foil={title.palette.glow} kind={title.kind === 'hold' ? 'Hold and win' : title.kind === 'jackpot' ? 'Jackpot' : title.kind === 'classic' ? 'Classic' : title.kind === 'cascade' || title.tumble ? 'Cascade' : 'Video reels'} />
-                <span>{title.tagline}</span>
-              </button>
+              />
             ))}
           </div>
         </>
