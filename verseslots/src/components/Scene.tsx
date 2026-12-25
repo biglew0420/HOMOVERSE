@@ -14,6 +14,7 @@ import {
   AVATAR_RADIUS,
   SPAWN,
   WALK_SPEED,
+  autopilotStep,
   blocked,
   frameStep,
   tryMove,
@@ -89,8 +90,14 @@ function Mover({ setMe, sim, district, locked, nav, onArrived }: {
   const keys = useKeys();
   const last = useRef(0);
   const vel = useRef({ x: 0, z: 0 });
+  const stall = useRef(0);
   const lockedRef = useRef(locked);
+  const navKey = nav ? `${nav.mode}:${nav.x}:${nav.z}` : '';
   lockedRef.current = locked;
+
+  useEffect(() => {
+    stall.current = 0;
+  }, [navKey]);
 
   useEffect(() => {
     if (blocked(sim.current.x, sim.current.z, AVATAR_RADIUS, district.fountain)) {
@@ -119,20 +126,13 @@ function Mover({ setMe, sim, district, locked, nav, onArrived }: {
         onArrived();
         return;
       }
-      const dx = nav.x - sim.current.x;
-      const dz = nav.z - sim.current.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist < 0.18) {
-        lookInput.yaw = nav.yaw;
-        onArrived();
-      } else {
-        const step = Math.min(dist, WALK_SPEED * stepDt);
-        const next = tryMove(sim.current.x, sim.current.z, (dx / dist) * step, (dz / dist) * step, district.fountain);
-        sim.current.x = next.x;
-        sim.current.z = next.z;
-        lookInput.yaw = Math.atan2(-dx, -dz);
-        setMe({ x: next.x, z: next.z, status: 'active' });
-      }
+      const next = autopilotStep(sim.current.x, sim.current.z, nav.x, nav.z, WALK_SPEED * stepDt, district.fountain, stall.current);
+      stall.current = next.stall;
+      sim.current.x = next.x;
+      sim.current.z = next.z;
+      lookInput.yaw = next.arrived ? nav.yaw : next.yaw;
+      setMe({ x: next.x, z: next.z, status: 'active' });
+      if (next.arrived) onArrived();
       return;
     }
 
