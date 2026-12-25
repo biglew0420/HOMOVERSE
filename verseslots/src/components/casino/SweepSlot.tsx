@@ -19,6 +19,7 @@ import {
 import { demoAudio } from '../../lib/audio';
 import { SlotGlyph } from '../slot/SlotGlyphs';
 import { PlinkoBoard } from './PlinkoBoard';
+import { CurrencyBar } from './CurrencyBar';
 import { useSweep } from './SweepProvider';
 
 function isHold(value: BetRecord | OpenHold | OpenBonus | null): value is OpenHold {
@@ -231,6 +232,7 @@ export function SweepSlot({ titleId, onBack }: { titleId: string; onBack: () => 
         <strong>{title.name}</strong>
         <span data-testid="slot-balance">{currency === 'SC' ? `Sweeps ${formatSc((balances?.scUnplayed ?? 0) + (balances?.scRedeemable ?? 0))}` : formatHgc(balances?.gc ?? 0)}</span>
       </div>
+      <CurrencyBar />
       <p className="sweep-slot-tag">{title.tagline}</p>
       {title.id === 'homo-elves' && (
         <div className="elf-showcase" data-testid="elf-showcase">

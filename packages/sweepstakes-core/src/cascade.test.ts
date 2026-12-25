@@ -46,7 +46,7 @@ describe('HOMOVERSE exclusive cascade titles', () => {
     expect(slotById('homo-elves')?.bonus).toBe('plinko-drop');
     expect(slotById('circuit-after-dark')?.kind).toBe('cascade');
     expect(slotById('the-regulars')?.bonus).toBe('pick');
-    expect(SLOT_TITLES.filter((title) => title.tumble).length).toBeGreaterThanOrEqual(8);
+    expect(SLOT_TITLES.filter((title) => title.tumble).map((title) => title.id).sort()).toEqual(['circuit-after-dark', 'homo-elves', 'the-regulars']);
   });
 });
 

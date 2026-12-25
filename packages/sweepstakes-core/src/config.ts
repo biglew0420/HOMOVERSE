@@ -14,6 +14,7 @@ export type SweepConfig = {
   stakingBonusEnabled: boolean;
   playthroughMultiplier: number;
   gcSignup: number;
+  scSignup: number;
   gcDaily: number;
   scDaily: number;
   gcGiveaway: number;
@@ -58,7 +59,8 @@ export function defaultConfig(): SweepConfig {
   return {
     stakingBonusEnabled: false,
     playthroughMultiplier: 1,
-    gcSignup: 2000,
+    gcSignup: 50_000,
+    scSignup: 200,
     gcDaily: 500,
     scDaily: 30,
     gcGiveaway: 1000,
@@ -100,6 +102,15 @@ export function effectiveStakingCap(config: SweepConfig): number {
 
 export const HGC_DISCLAIMER =
   'HOMO Gold Coins (HGC) are fun-only in-game coins locked inside HOMOVERSE. They have zero cash value, cannot be withdrawn or traded, and are separate from on-chain HomoToken.';
+
+export const FREE_PLAY_TOP_UP = 10_000;
+export const FREE_PLAY_TOP_UP_BELOW = 5_000;
+
+/** Day 1 = 0.50 SC through Day 7 = 2.00 SC, in Sweeps cents. */
+export function dailyScReward(day: number): number {
+  const streak = Math.max(1, Math.min(7, Math.trunc(day)));
+  return Math.round(50 + ((streak - 1) * 150) / 6);
+}
 
 export function formatGc(units: number): string {
   return Math.trunc(units).toLocaleString('en-US');

@@ -69,6 +69,7 @@ type Props = {
   onMute: () => void;
   displayName: string;
   onDisplayName: (name: string) => void;
+  onEditName: () => void;
   onWalkTo: (id: string) => void;
   onJumpTo: (id: string) => void;
   homov: HomovState & {
@@ -96,10 +97,39 @@ type Props = {
   vipLabel?: string | null;
 };
 
+const GUIDE_TOPICS = [
+  {
+    id: 'mall',
+    label: '3D Mall',
+    title: '3D Mall Navigation',
+    body: 'Walk the plaza with the stick, WASD, or arrows. Search a venue and tap Walk to… so you curve around the fountain. Planets unlock with level from the Planets button.',
+  },
+  {
+    id: 'games',
+    label: 'Games',
+    title: 'Games Guide',
+    body: 'Play Slots, Plinko Lounge, 1¢ Penny Lounge, 3D Scratch-Offs, HOMO Luxury Bingo, and 3D Comedy Corner. Every card uses custom art. No purchase is necessary.',
+  },
+  {
+    id: 'coins',
+    label: 'Coins',
+    title: 'Coins & Free Play',
+    body: 'GC (Free Play) is entertainment Gold. New players start with 50,000 GC and 2.00 redeemable SC. Claim Free Daily SC from the currency bar. If GC drops below 5,000, tap Free Play Top-Up.',
+  },
+  {
+    id: 'live',
+    label: 'Live',
+    title: 'Live Multiplayer & Profiles',
+    body: 'Pick a username on first join. Floating gold tags show name and level. Click another player’s 3D avatar to open their profile and Challenge to 1v1 Slot Duel.',
+  },
+] as const;
+
 export function Hud(props: Props) {
   const landscape = useLandscape();
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideTopic, setGuideTopic] = useState<(typeof GUIDE_TOPICS)[number]['id']>('mall');
   const accent = useAccent();
   const solo = props.online.startsWith('solo') && props.here <= 1;
   const [userOpen, setUserOpen] = useState(false);
@@ -117,6 +147,24 @@ export function Hud(props: Props) {
     }, 200);
     return () => window.clearInterval(id);
   }, []);
+  const closeDrawers = () => {
+    setGuideOpen(false);
+    setMenuOpen(false);
+    setSearchOpen(false);
+    setUserOpen(false);
+    setAvatarOpen(false);
+    if (props.planetsOpen) props.onTogglePlanets();
+    if (props.playersOpen) props.onTogglePlayers();
+  };
+  const drawerOpen = guideOpen || menuOpen || searchOpen || userOpen || avatarOpen || props.planetsOpen || props.playersOpen;
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeDrawers();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen, props.planetsOpen, props.playersOpen]);
 
   const results = useMemo(() => searchShops(query), [query]);
   const notice = props.geoFailure ? geoFailureCopy(props.geoFailure) : areaNotice(props.areaMode);
@@ -160,14 +208,14 @@ export function Hud(props: Props) {
     left: 8,
     right: 8,
     bottom: landscape ? 44 : 148,
-    maxHeight: landscape ? '58vh' : '38vh',
+    maxHeight: '80vh',
     overflow: 'auto',
     background: theme.black,
     color: theme.ivory,
     border: `1px solid ${theme.gold}`,
     boxShadow: `0 0 0 1px ${theme.blush}66`,
     borderRadius: 12,
-    padding: 10,
+    padding: 0,
     display: 'grid',
     gap: 8,
     pointerEvents: 'auto',
@@ -205,6 +253,16 @@ export function Hud(props: Props) {
             {props.vipLabel && <span data-testid="vip-badge" style={{ color: theme.goldBright, fontSize: 11 }}>{props.vipLabel}</span>}
             <button
               type="button"
+              data-testid="guide-toggle"
+              aria-expanded={guideOpen}
+              aria-label="Guide"
+              onClick={() => { setGuideOpen((open) => !open); demoAudio.click(); }}
+              style={{ ...button, minHeight: 36, borderRadius: 999, padding: '4px 10px', color: theme.goldBright }}
+            >
+              ? Guide
+            </button>
+            <button
+              type="button"
               data-testid="menu-toggle"
               aria-expanded={menuOpen}
               aria-label="Menu"
@@ -217,6 +275,7 @@ export function Hud(props: Props) {
           <CurrencyBar />
         </div>
         <div data-testid="progress-strip" style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', pointerEvents: 'auto' }}>
+          <button type="button" data-testid="username-pill" style={{ ...button, minHeight: 36, borderRadius: 999, padding: '3px 10px', color: theme.goldBright }} onClick={() => { props.onEditName(); demoAudio.click(); }}>{props.displayName || 'Pick username'}</button>
           <span data-testid="player-level" style={{ border: `1px solid ${theme.gold}`, borderRadius: 999, padding: '3px 10px', background: `${theme.black}cc`, color: theme.goldBright }}>Level {progress.level}</span>
           <span data-testid="player-planet" style={{ color: theme.ivory }}>{planet.name}</span>
           <span data-testid="xp-bar" style={{ flex: '1 1 120px', minWidth: 120, height: 8, borderRadius: 999, background: '#1a1612', border: `1px solid ${theme.gold}66`, overflow: 'hidden' }}>
@@ -224,13 +283,15 @@ export function Hud(props: Props) {
           </span>
           <span data-testid="xp-label" style={{ fontSize: 11 }}>{progress.need ? `${progress.into}/${progress.need} XP to next planet` : `${progress.xp} XP · citadel open`}</span>
           <button type="button" data-testid="planet-toggle" style={{ ...button, minHeight: 36 }} onClick={() => { props.onTogglePlanets(); demoAudio.click(); }}>Planets</button>
-          <button type="button" data-testid="players-toggle" style={{ ...button, minHeight: 36 }} onClick={() => { props.onTogglePlayers(); demoAudio.click(); }}>Live players ({props.livePlayers.length})</button>
+          <button type="button" data-testid="players-toggle" style={{ ...button, minHeight: 36 }} onClick={() => { props.onTogglePlayers(); demoAudio.click(); }}>Live players ({Math.max(1, props.planetCounts[props.planet] ?? props.livePlayers.length + 1)})</button>
         </div>
         <div data-testid="disclaimer" style={{ color: theme.ivory, fontSize: 10, lineHeight: 1.3, marginTop: 4, padding: '3px 8px', borderRadius: 8, background: `${theme.black}cc`, display: 'inline-block', maxWidth: '100%' }}>
           Gold Coins are for entertainment. Sweeps Coins are promotional entries. Lounge credits stay separate. No purchase necessary.
         </div>
         {props.qualityNotice ? <div data-testid="quality-notice" style={{ color: theme.gold, fontSize: 10 }}>{props.qualityNotice}</div> : null}
-        <div data-testid="menu-panel" style={{ display: menuOpen ? 'block' : 'none', marginTop: 6, padding: 8, borderRadius: 12, border: `1px solid ${theme.gold}66`, background: `${theme.black}f2`, pointerEvents: 'auto' }}>
+        <div data-testid="menu-panel" style={{ display: menuOpen ? 'block' : 'none', marginTop: 6, maxHeight: '80vh', overflow: 'auto', borderRadius: 12, border: `1px solid ${theme.gold}66`, background: `${theme.black}f2`, pointerEvents: 'auto' }}>
+        <DrawerHeader title="Menu" testId="menu-close" onClose={() => setMenuOpen(false)} />
+        <div style={{ padding: 8 }}>
         <div style={{ opacity: 0.9 }}>{props.online}{solo ? '' : ` · ${props.here} here`} · <span data-testid="fps">{fps ? `${Math.round(fps)} fps` : '… fps'}</span></div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6, pointerEvents: 'auto' }}>
           <select data-testid="layout-select" aria-label="Procedural district" style={field} value={props.layoutKey} onChange={(e) => props.onLayout(e.target.value as LayoutKey)}>
@@ -261,14 +322,18 @@ export function Hud(props: Props) {
         <div data-testid="area-notice" data-geo={props.geoStatus}>{notice}</div>
         <div style={{ opacity: 0.9 }}>On this device only. Not an account. {props.wins[0] ? `Last house win +${props.wins[0].amount} house credits` : 'No house wins yet.'}</div>
         </div>
+        </div>
         <span data-testid="player-pos" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>{props.pos.x.toFixed(2)},{props.pos.z.toFixed(2)}</span>
         <span data-testid="district-signature" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>{props.districtSignature}</span>
         <span data-testid="avatar-applied" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>{props.avatar.outfit}</span>
       </div>
 
+      {drawerOpen && <div data-testid="hud-backdrop" onClick={closeDrawers} style={{ position: 'fixed', inset: 0, zIndex: 28, background: '#0b0b1066', pointerEvents: 'auto' }} />}
+
       {searchOpen && (
         <div data-testid="search-panel" style={panel}>
-          <b style={{ color: theme.gold }}>Search the ring</b>
+          <DrawerHeader title="Search the ring" testId="search-close" onClose={() => setSearchOpen(false)} />
+          <div style={{ padding: 10, display: 'grid', gap: 8 }}>
           <input data-testid="search-input" aria-label="Search stores" placeholder="Golden Hour, tailor, café…" value={query} onChange={(e) => setQuery(e.target.value)} style={field} />
           {results.map((shop) => (
             <div key={shop.id} data-testid={`search-result-${shop.id}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between', borderTop: `1px solid ${theme.gold}33`, paddingTop: 6 }}>
@@ -282,6 +347,7 @@ export function Hud(props: Props) {
               </span>
             </div>
           ))}
+          </div>
         </div>
       )}
 
@@ -292,6 +358,7 @@ export function Hud(props: Props) {
           onDisplayName={props.onDisplayName}
           credits={props.credits}
           avatarOpen={() => { setAvatarOpen(true); setUserOpen(false); }}
+          onClose={() => setUserOpen(false)}
           field={field}
           button={button}
           homov={props.homov}
@@ -302,7 +369,8 @@ export function Hud(props: Props) {
 
       {avatarOpen && (
         <div data-testid="avatar-panel" style={panel}>
-          <b style={{ color: theme.gold }}>Avatar</b>
+          <DrawerHeader title="Avatar" testId="avatar-close" onClose={() => setAvatarOpen(false)} />
+          <div style={{ padding: 10, display: 'grid', gap: 8 }}>
           <span style={{ fontSize: 11 }}>Stylized mannequin. Not a scan of a real person. Applies immediately on this device.</span>
           <label>Skin
             <select data-testid="avatar-skin" style={{ ...field, width: '100%' }} value={props.avatar.skin} onChange={(e) => props.onAvatar({ ...props.avatar, skin: Number(e.target.value) })}>
@@ -324,12 +392,15 @@ export function Hud(props: Props) {
               {OUTFITS.map((outfit) => <option key={outfit} value={outfit}>{OUTFIT_LABELS[outfit]}</option>)}
             </select>
           </label>
+          <button type="button" data-testid="avatar-done" style={{ ...button, background: theme.gold, color: theme.black, fontWeight: 700 }} onClick={() => { setAvatarOpen(false); demoAudio.click(); }}>Done</button>
+          </div>
         </div>
       )}
 
       {props.planetsOpen && (
         <div data-testid="planet-panel" style={panel}>
-          <b style={{ color: theme.gold }}>Planet selector</b>
+          <DrawerHeader title="Planet selector" testId="planet-close" onClose={props.onTogglePlanets} />
+          <div style={{ padding: 10, display: 'grid', gap: 8 }}>
           {PLANETS.map((item) => {
             const open = canEnterPlanet(progress.level, item.id);
             return (
@@ -344,13 +415,21 @@ export function Hud(props: Props) {
               </div>
             );
           })}
+          </div>
         </div>
       )}
 
       {props.playersOpen && (
         <div data-testid="players-panel" style={panel}>
-          <b style={{ color: theme.gold }}>Live online players</b>
-          <span style={{ fontSize: 11 }}>Real guests currently heartbeating on this planet. Empty means nobody else is here.</span>
+          <DrawerHeader title="Live online players" testId="players-close" onClose={props.onTogglePlayers} />
+          <div style={{ padding: 10, display: 'grid', gap: 8 }}>
+          <span style={{ fontSize: 11 }}>Real guests currently heartbeating on this planet. You are counted as live. Challenges stay on other players.</span>
+          <div data-testid="live-player-you" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, borderTop: `1px solid ${theme.gold}33`, paddingTop: 6 }}>
+            <span>
+              <strong>You (online)</strong>
+              <span style={{ display: 'block', fontSize: 11 }}>{props.displayName || 'Guest'} · Level {progress.level}</span>
+            </span>
+          </div>
           {props.livePlayers.length === 0 && <div data-testid="players-empty">No other online players on {planet.name} right now.</div>}
           {props.livePlayers.map((player) => (
             <div key={player.id} data-testid={`live-player-${player.id}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, borderTop: `1px solid ${theme.gold}33`, paddingTop: 6 }}>
@@ -361,6 +440,7 @@ export function Hud(props: Props) {
               <button type="button" style={button} data-testid={`challenge-${player.id}`} onClick={() => { demoAudio.click(); props.onChallenge(player); }}>Challenge to Slots</button>
             </div>
           ))}
+          </div>
         </div>
       )}
 
@@ -403,7 +483,96 @@ export function Hud(props: Props) {
           Enter {props.nearName}
         </button>
       )}
+
+      <div
+        data-testid="guide-root"
+        style={{
+          position: 'fixed',
+          top: 'max(78px, calc(env(safe-area-inset-top) + 70px))',
+          right: 8,
+          zIndex: 36,
+          pointerEvents: 'auto',
+          display: 'grid',
+          justifyItems: 'end',
+          gap: 8,
+        }}
+      >
+        {guideOpen && (
+          <div
+            data-testid="guide-panel"
+            style={{
+              width: 'min(280px, calc(100vw - 24px))',
+              background: '#0b0b10f2',
+              border: `1px solid ${theme.gold}`,
+              borderRadius: 14,
+              color: theme.ivory,
+              boxShadow: '0 12px 28px #000a',
+              animation: 'guideDrop 0.22s ease',
+              maxHeight: '80vh',
+              overflow: 'auto',
+              padding: 0,
+            }}
+          >
+            <DrawerHeader title="Guide" testId="guide-close" onClose={() => setGuideOpen(false)} />
+            <div style={{ padding: 10 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+              {GUIDE_TOPICS.map((topic) => (
+                <button
+                  key={topic.id}
+                  type="button"
+                  data-testid={`guide-topic-${topic.id}`}
+                  aria-pressed={guideTopic === topic.id}
+                  onClick={() => { setGuideTopic(topic.id); demoAudio.click(); }}
+                  style={{
+                    ...button,
+                    minHeight: 30,
+                    borderRadius: 999,
+                    padding: '3px 8px',
+                    fontSize: 11,
+                    color: guideTopic === topic.id ? theme.black : theme.goldBright,
+                    background: guideTopic === topic.id ? theme.gold : `${theme.black}cc`,
+                  }}
+                >
+                  {topic.label}
+                </button>
+              ))}
+            </div>
+            <b style={{ color: theme.gold, display: 'block', marginBottom: 4 }}>{GUIDE_TOPICS.find((topic) => topic.id === guideTopic)?.title}</b>
+            <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4 }}>{GUIDE_TOPICS.find((topic) => topic.id === guideTopic)?.body}</p>
+            </div>
+          </div>
+        )}
+      </div>
     </>
+  );
+}
+
+function DrawerHeader({ title, testId, onClose }: { title: string; testId: string; onClose: () => void }) {
+  return (
+    <div style={{ position: 'sticky', top: 0, zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 10px', background: '#0b0b10', borderBottom: `1px solid ${theme.gold}66` }}>
+      <b style={{ color: theme.gold }}>{title}</b>
+      <button
+        type="button"
+        data-testid={testId}
+        aria-label={`Close ${title}`}
+        onClick={() => { demoAudio.click(); onClose(); }}
+        style={{
+          position: 'sticky',
+          top: 0,
+          minHeight: 36,
+          minWidth: 36,
+          borderRadius: 999,
+          border: `1px solid ${theme.gold}`,
+          background: theme.gold,
+          color: theme.black,
+          fontWeight: 800,
+          fontSize: 16,
+          lineHeight: 1,
+        }}
+      >
+        ✕
+      </button>
+    </div>
   );
 }
 
@@ -413,6 +582,7 @@ function UserPanel({
   onDisplayName,
   credits,
   avatarOpen,
+  onClose,
   field,
   button,
   homov,
@@ -424,6 +594,7 @@ function UserPanel({
   onDisplayName: (name: string) => void;
   credits: number;
   avatarOpen: () => void;
+  onClose: () => void;
   field: CSSProperties;
   button: CSSProperties;
   homov: Props['homov'];
@@ -436,7 +607,8 @@ function UserPanel({
     : null;
   return (
     <div data-testid="user-panel" style={style}>
-      <b style={{ color: theme.gold }}>User</b>
+      <DrawerHeader title="User" testId="user-close" onClose={onClose} />
+      <div style={{ padding: 10, display: 'grid', gap: 8 }}>
       <label>Local name
         <input data-testid="display-name" style={{ ...field, width: '100%' }} value={displayName} maxLength={24} placeholder="Guest" onChange={(e) => onDisplayName(e.target.value)} />
       </label>
@@ -474,6 +646,7 @@ function UserPanel({
         </button>
       )}
       {homov.address && <button type="button" style={button} onClick={homov.disconnect}>Disconnect</button>}
+      </div>
     </div>
   );
 }

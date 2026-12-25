@@ -1,4 +1,4 @@
-import { HGC_DISCLAIMER, formatHgc, formatSc, stakingBonusCents, userBalances } from '@sweep';
+import { FREE_PLAY_TOP_UP, FREE_PLAY_TOP_UP_BELOW, HGC_DISCLAIMER, dailyScReward, formatHgc, formatSc, userBalances } from '@sweep';
 import { theme } from '../../lib/theme';
 import { useSweep } from './SweepProvider';
 
@@ -18,21 +18,53 @@ export function CurrencyBar() {
   const snap = sweep.snap;
   if (!snap) return <span data-testid="currency-toggle">Balances loading</span>;
   const balances = userBalances(snap.entries, snap.userId);
-  const pending = stakingBonusCents(BigInt(snap.profile.mockStaked || '0'), snap.config);
-  const on = snap.config.stakingBonusEnabled;
+  const gcOn = snap.profile.currency === 'GC';
+  const scOn = snap.profile.currency === 'SC';
+  const lowGc = balances.gc < FREE_PLAY_TOP_UP_BELOW;
+  const nextStreak = nextDailyScStreak(snap.profile.lastDailyScAt, snap.profile.dailyScStreak, snap.config.dailyCooldownMs);
+  const dailyReady = snap.profile.lastDailyScAt == null || Date.now() - snap.profile.lastDailyScAt >= snap.config.dailyCooldownMs;
   return (
     <div data-testid="currency-toggle" className="vault-currency" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', pointerEvents: 'auto' }}>
-      <button type="button" data-testid="gc-balance" aria-pressed={snap.profile.currency === 'GC'} style={{ ...chip, color: theme.goldBright, outline: snap.profile.currency === 'GC' ? `2px solid ${theme.goldBright}` : undefined }} onClick={() => sweep.setCurrency('GC')}>
-        HOMO Gold {formatHgc(balances.gc)}
+      <button
+        type="button"
+        data-testid="gc-balance"
+        aria-pressed={gcOn}
+        style={{ ...chip, color: theme.goldBright, outline: gcOn ? `2px solid ${theme.goldBright}` : undefined, boxShadow: gcOn ? `0 0 16px ${theme.gold}66` : undefined }}
+        onClick={() => sweep.setCurrency('GC')}
+      >
+        GC (Free Play) {formatHgc(balances.gc)}
       </button>
-      <span data-testid="hgc-disclaimer" style={{ fontSize: 11, color: theme.cream }}>HGC is fun-only and separate from on-chain HomoToken.</span>
-      <button type="button" data-testid="sc-balance" aria-pressed={snap.profile.currency === 'SC'} style={{ ...chip, outline: snap.profile.currency === 'SC' ? `2px solid ${theme.blush}` : undefined }} onClick={() => sweep.setCurrency('SC')}>
-        Sweeps Coins {formatSc(balances.scUnplayed + balances.scRedeemable)}
+      <button
+        type="button"
+        data-testid="sc-balance"
+        aria-pressed={scOn}
+        style={{ ...chip, color: theme.blush, outline: scOn ? `2px solid ${theme.blush}` : undefined, boxShadow: scOn ? `0 0 16px ${theme.blush}66` : undefined }}
+        onClick={() => sweep.setCurrency('SC')}
+      >
+        SC (Redeemable) {formatSc(balances.scUnplayed + balances.scRedeemable)}
       </button>
-      <span data-testid="staked-homo" style={{ fontSize: 12, color: theme.gold, letterSpacing: 0.3 }}>Staked HOMO {snap.profile.mockStaked}</span>
-      <span data-testid="pending-bonus-sc" style={{ fontSize: 12, color: theme.cream }}>
-        Pending bonus {formatSc(pending)} SC{on ? '' : ' · off'}
-      </span>
+      <button
+        type="button"
+        data-testid="claim-daily-sc"
+        className="daily-sc-claim"
+        disabled={!dailyReady}
+        onClick={sweep.claimDailySc}
+      >
+        {dailyReady ? `Claim Free Daily SC · Day ${nextStreak} · ${formatSc(dailyScReward(nextStreak))}` : `Daily SC claimed · streak ${snap.profile.dailyScStreak || 1}`}
+      </button>
+      {lowGc && (
+        <button type="button" data-testid="free-play-topup" className="free-play-topup" onClick={sweep.claimFreePlayTopUp}>
+          Free Play Top-Up (+{FREE_PLAY_TOP_UP.toLocaleString('en-US')} GC)
+        </button>
+      )}
+      <span data-testid="hgc-disclaimer" style={{ fontSize: 11, color: theme.cream }}>{HGC_DISCLAIMER} No purchase necessary.</span>
+      <span data-testid="sc-redeemable" style={{ fontSize: 12, color: theme.gold }}>Redeemable SC {formatSc(balances.scRedeemable)}</span>
     </div>
   );
+}
+
+function nextDailyScStreak(lastAt: number | null | undefined, streak: number | undefined, cooldown: number) {
+  if (lastAt == null) return 1;
+  if (Date.now() - lastAt >= cooldown * 2) return 1;
+  return Math.min(7, (streak || 0) + 1);
 }

@@ -73,7 +73,7 @@ describe('ledger invariants', () => {
     session.setCurrency('GC');
     session.playDice(20, { target: 40 }, 'gc-only', NOW);
     expect(session.balances().scUnplayed).toBe(session.config.scDaily);
-    expect(session.balances().scRedeemable).toBe(0);
+    expect(session.balances().scRedeemable).toBe(200);
     expect(session.ledger.entries.every((entry) => entry.currency === 'GC' || entry.currency === 'SC')).toBe(true);
     expect(session.ledger.entries.some((entry) => /convert|exchange|homo/i.test(entry.kind))).toBe(false);
     expect(session.balances().gc).not.toBe(gc + session.config.scDaily);

@@ -32,6 +32,8 @@ type SweepApi = {
   setClientSeed: (seed: string) => void;
   rotateSeed: () => void;
   claimDaily: () => void;
+  claimDailySc: () => void;
+  claimFreePlayTopUp: () => void;
   claimGiveaway: () => void;
   claimLeaderboard: () => void;
   claimContest: () => void;
@@ -49,7 +51,7 @@ type SweepApi = {
   markIdentity: (status: 'approved' | 'rejected') => void;
   playDice: (stake: number, target: number) => void;
   playPlinko: (stake: number, rows: 8 | 12 | 16) => void;
-  playLounge: (game: LoungeGameId, stake: number, extra?: { variant?: PlinkoVariant; cards?: number; action?: 'stand' | 'hit'; boost?: boolean; comedy?: 'snail' | 'brunch' | 'groupchat' }) => BetRecord | null;
+  playLounge: (game: LoungeGameId, stake: number, extra?: { variant?: PlinkoVariant; cards?: number; action?: 'stand' | 'hit'; boost?: boolean; comedy?: 'snail' | 'munchies' | 'hotbox' }) => BetRecord | null;
   joinWeekendRace: () => void;
   claimAmoeRaffle: () => void;
   playCrash: (stake: number, cashoutAt: number) => void;
@@ -189,6 +191,14 @@ export function SweepProvider({ children }: { children: ReactNode }) {
       setDetail('Seed rotated. The previous server seed is now visible in the verifier.');
     }),
     claimDaily: () => run((session) => session.claimDaily(Date.now())),
+    claimDailySc: () => run((session) => {
+      const result = session.claimDailySc(Date.now());
+      setDetail(`Free daily SC claimed. Day ${result.streak} added ${((result.amount) / 100).toFixed(2)} redeemable Sweeps Coins. No purchase necessary.`);
+    }),
+    claimFreePlayTopUp: () => run((session) => {
+      session.claimFreePlayTopUp(Date.now());
+      setDetail('Free Play top-up added 10,000 Gold Coins. Entertainment play stays free.');
+    }),
     claimGiveaway: () => run((session) => session.claimGiveaway(Date.now())),
     claimLeaderboard: () => run((session) => session.claimLeaderboard(Date.now())),
     claimContest: () => run((session) => session.claimContest(Date.now())),

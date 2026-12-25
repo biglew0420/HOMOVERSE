@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { acceptWinEvent, MAX_PLAY_PAYOUT } from './winEvent';
 import { areaNotice, classifyGeoError, geoFailureCopy, isLayoutKey, quantize, stabilize } from './area';
-import { buildDistrict, blocked, districtSignature, frameStep, nearestEnterable, nearestPlayable, SPAWN, tryMove, wishVector, WALK_SPEED, MAX_FRAME_DT, WALK_RADIUS } from './district';
+import { ARRIVE_RADIUS, FOUNTAIN_CLEARANCE, FOUNTAIN_RADIUS, AVATAR_RADIUS, autopilotStep, buildDistrict, blocked, districtSignature, frameStep, nearestEnterable, nearestPlayable, SPAWN, tryMove, wishVector, WALK_SPEED, MAX_FRAME_DT, WALK_RADIUS } from './district';
 import { GOLDEN_HOUR_ID } from './shops';
 import { loadDemoState, serializeDemoState, STARTING_CREDITS } from './demoState';
 import { HUD_AA_PAIRS, contrastRatio } from './theme';
@@ -57,6 +57,32 @@ describe('district', () => {
     const wish = wishVector(0, -1, 0);
     expect(wish.dx).toBeCloseTo(0);
     expect(wish.dz).toBeCloseTo(-1);
+  });
+
+  it('walks from spawn across the fountain to Golden Hour without getting stuck', () => {
+    const district = buildDistrict('demo-default', 'Default promenade');
+    const golden = district.storefronts.find((store) => store.id === GOLDEN_HOUR_ID)!;
+    let x = SPAWN.x;
+    let z = SPAWN.z;
+    let stall = 0;
+    let minR = Math.hypot(x, z);
+    let arrived = false;
+    for (let i = 0; i < 900; i++) {
+      const next = autopilotStep(x, z, golden.interactX, golden.interactZ, WALK_SPEED * MAX_FRAME_DT, true, stall);
+      x = next.x;
+      z = next.z;
+      stall = next.stall;
+      minR = Math.min(minR, Math.hypot(x, z));
+      expect(blocked(x, z, AVATAR_RADIUS, true)).toBe(false);
+      if (next.arrived) {
+        arrived = true;
+        break;
+      }
+    }
+    expect(arrived).toBe(true);
+    expect(minR).toBeGreaterThanOrEqual(FOUNTAIN_RADIUS + AVATAR_RADIUS - 0.001);
+    expect(minR).toBeGreaterThan(FOUNTAIN_CLEARANCE - 0.2);
+    expect(Math.hypot(x - golden.interactX, z - golden.interactZ)).toBeLessThanOrEqual(ARRIVE_RADIUS + 0.02);
   });
 
   it('finds an enterable door only from the walkway point', () => {

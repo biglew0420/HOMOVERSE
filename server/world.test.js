@@ -36,6 +36,13 @@ describe('presence core', () => {
     expect((await listPresence()).players).toHaveLength(0);
   });
 
+  it('counts two concurrent heartbeats on the same planet', async () => {
+    await heartbeat({ id: 'pilot-a', name: 'Avery', x: 0, z: 4, planet: 'obsidian-prime', xp: 0, status: 'active' });
+    const second = await heartbeat({ id: 'pilot-b', name: 'Blair', x: 1, z: 3, planet: 'obsidian-prime', xp: 8, status: 'playing' });
+    expect(second.counts['obsidian-prime']).toBe(2);
+    expect(second.players.map((player) => player.id).sort()).toEqual(['pilot-a', 'pilot-b']);
+  });
+
   it('stores a real heartbeat and lists that player on their planet', async () => {
     const beat = await heartbeat({
       id: 'pilot-1',

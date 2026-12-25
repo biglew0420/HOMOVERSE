@@ -91,12 +91,137 @@ export function blocked(x: number, z: number, radius: number, fountain: boolean)
   return false;
 }
 
+export const ARRIVE_RADIUS = 0.34;
+export const FOUNTAIN_CLEARANCE = FOUNTAIN_RADIUS + AVATAR_RADIUS + 0.46;
+
+function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function wrapAngle(delta: number) {
+  let next = delta;
+  while (next > Math.PI) next -= Math.PI * 2;
+  while (next < -Math.PI) next += Math.PI * 2;
+  return next;
+}
+
+export function segmentHitsFountain(ax: number, az: number, bx: number, bz: number, radius = FOUNTAIN_CLEARANCE): boolean {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const len2 = dx * dx + dz * dz;
+  const t = len2 > 1e-10 ? clamp(-(ax * dx + az * dz) / len2, 0, 1) : 0;
+  return Math.hypot(ax + dx * t, az + dz * t) < radius;
+}
+
+/** Next steer point: the goal when the plaza is clear, otherwise a ring waypoint around the fountain. */
+export function plazaSteerTarget(x: number, z: number, goalX: number, goalZ: number, fountain: boolean): { x: number; z: number } {
+  if (!fountain || !segmentHitsFountain(x, z, goalX, goalZ)) return { x: goalX, z: goalZ };
+  const r = Math.hypot(x, z);
+  if (r < FOUNTAIN_CLEARANCE + 0.04) {
+    const nx = r < 1e-4 ? 0 : x / r;
+    const nz = r < 1e-4 ? 1 : z / r;
+    return { x: nx * (FOUNTAIN_CLEARANCE + 0.22), z: nz * (FOUNTAIN_CLEARANCE + 0.22) };
+  }
+  const ang = Math.atan2(z, x);
+  const goalAng = Math.atan2(goalZ, goalX);
+  const delta = wrapAngle(goalAng - ang);
+  const dir = delta === 0 ? 1 : Math.sign(delta);
+  const look = ang + dir * Math.min(Math.abs(delta) || 0.55, 0.72);
+  const ring = Math.max(FOUNTAIN_CLEARANCE + 0.16, Math.min(Math.max(r, FOUNTAIN_CLEARANCE + 0.16), WALK_RADIUS - AVATAR_RADIUS - 0.28));
+  return { x: Math.cos(look) * ring, z: Math.sin(look) * ring };
+}
+
+function tangentSlide(x: number, z: number, dx: number, dz: number, fountain: boolean): { x: number; z: number } | null {
+  const r = Math.hypot(x, z);
+  if (r < 1e-4) return null;
+  const step = Math.min(Math.hypot(dx, dz), 0.42);
+  if (step < 1e-5) return null;
+  const rx = x / r;
+  const rz = z / r;
+  const t1x = -rz;
+  const t1z = rx;
+  const prefer = t1x * dx + t1z * dz >= 0 ? 1 : -1;
+  const candidates = [
+    { x: x + t1x * prefer * step, z: z + t1z * prefer * step },
+    { x: x - t1x * prefer * step, z: z - t1z * prefer * step },
+    { x: x + rx * step, z: z + rz * step },
+    { x: x - rx * step, z: z - rz * step },
+  ];
+  for (const next of candidates) {
+    if (!blocked(next.x, next.z, AVATAR_RADIUS, fountain)) return next;
+  }
+  return null;
+}
+
+/** Walk with axis slides, then tangent slides around the fountain or plaza ring. */
+export function slideMove(x: number, z: number, dx: number, dz: number, fountain: boolean): { x: number; z: number } {
+  if (!blocked(x + dx, z + dz, AVATAR_RADIUS, fountain)) return { x: x + dx, z: z + dz };
+  const xFree = !blocked(x + dx, z, AVATAR_RADIUS, fountain);
+  const zFree = !blocked(x, z + dz, AVATAR_RADIUS, fountain);
+  if (xFree && zFree) return Math.abs(dx) >= Math.abs(dz) ? { x: x + dx, z } : { x, z: z + dz };
+  if (xFree) return { x: x + dx, z };
+  if (zFree) return { x, z: z + dz };
+  return tangentSlide(x, z, dx, dz, fountain) ?? { x, z };
+}
+
 export function tryMove(x: number, z: number, dx: number, dz: number, fountain: boolean): { x: number; z: number } {
-  let nx = x;
-  let nz = z;
-  if (!blocked(x + dx, z, AVATAR_RADIUS, fountain)) nx = x + dx;
-  if (!blocked(nx, z + dz, AVATAR_RADIUS, fountain)) nz = z + dz;
-  return { x: nx, z: nz };
+  return slideMove(x, z, dx, dz, fountain);
+}
+
+export function autopilotStep(
+  x: number,
+  z: number,
+  goalX: number,
+  goalZ: number,
+  step: number,
+  fountain: boolean,
+  stall = 0,
+): { x: number; z: number; arrived: boolean; stall: number; yaw: number } {
+  const dist = Math.hypot(goalX - x, goalZ - z);
+  if (dist <= ARRIVE_RADIUS) {
+    return { x, z, arrived: true, stall: 0, yaw: Math.atan2(-(goalX - x), -(goalZ - z)) };
+  }
+
+  const target = plazaSteerTarget(x, z, goalX, goalZ, fountain);
+  let dx = target.x - x;
+  let dz = target.z - z;
+  let span = Math.hypot(dx, dz);
+  if (span < 1e-5) {
+    const r = Math.hypot(x, z) || 1;
+    dx = -z / r;
+    dz = x / r;
+    span = 1;
+  }
+  const stride = Math.min(span, Math.max(step, 0));
+  let next = slideMove(x, z, (dx / span) * stride, (dz / span) * stride, fountain);
+  let moved = Math.hypot(next.x - x, next.z - z);
+  let nextStall = moved < 0.004 ? stall + 1 : 0;
+
+  if (nextStall >= 3) {
+    const r = Math.hypot(x, z) || 1;
+    const ang = Math.atan2(z, x);
+    const dir = Math.sign(wrapAngle(Math.atan2(goalZ, goalX) - ang)) || 1;
+    const ring = fountain && r < FOUNTAIN_CLEARANCE + 0.9 ? FOUNTAIN_CLEARANCE + 0.28 : Math.min(r + 0.08, WALK_RADIUS - AVATAR_RADIUS - 0.2);
+    const look = ang + dir * 0.4;
+    const recover = slideMove(x, z, Math.cos(look) * ring - x, Math.sin(look) * ring - z, fountain);
+    if (Math.hypot(recover.x - x, recover.z - z) > 0.004) {
+      next = recover;
+    } else {
+      next = slideMove(x, z, (x / r) * 0.16 + (-z / r) * dir * 0.16, (z / r) * 0.16 + (x / r) * dir * 0.16, fountain);
+    }
+    nextStall = 0;
+    moved = Math.hypot(next.x - x, next.z - z);
+    dx = next.x - x;
+    dz = next.z - z;
+  }
+
+  return {
+    x: next.x,
+    z: next.z,
+    arrived: Math.hypot(goalX - next.x, goalZ - next.z) <= ARRIVE_RADIUS,
+    stall: nextStall,
+    yaw: Math.atan2(-(dx || goalX - next.x), -(dz || goalZ - next.z)),
+  };
 }
 
 const PAD_COUNT = SHOPS.length;

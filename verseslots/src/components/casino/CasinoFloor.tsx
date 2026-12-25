@@ -19,6 +19,7 @@ import { ChallengesPanel, HistoryPanel, LeaderboardPanel, PurchaseDesk, Redempti
 import { SlotsLobby } from './SlotsLobby';
 import { LoungeHub } from './LoungeHub';
 import { HouseChrome } from './HouseChrome';
+import { GameHero } from './GameCard';
 import { useSweep } from './SweepProvider';
 
 type Tab = 'slots' | 'dice' | 'mines' | 'plinko' | 'crash' | 'comedy' | 'bingo' | 'blackjack' | 'scratch' | 'penny' | 'race' | 'legal' | 'challenges' | 'leaderboard' | 'history' | 'desk';
@@ -136,7 +137,12 @@ export function CasinoFloor({ onClose, startTab = 'slots' }: { onClose: () => vo
         {tab === 'history' && <HistoryPanel />}
         {tab !== 'desk' && tab !== 'slots' && tab !== 'plinko' && tab !== 'comedy' && tab !== 'bingo' && tab !== 'blackjack' && tab !== 'scratch' && tab !== 'penny' && tab !== 'race' && tab !== 'legal' && tab !== 'challenges' && tab !== 'leaderboard' && tab !== 'history' && (
           <div className="vault-play">
-            <GameCanvas scene={scene} />
+            <div>
+              {(tab === 'dice' || tab === 'mines' || tab === 'crash') && (
+                <GameHero slug={tab} title={TAB_LABEL[tab]} blurb={tab === 'dice' ? 'Call the roll under your target.' : tab === 'mines' ? 'Open tiles and cash out before a mine.' : 'Leave before the crash.'} />
+              )}
+              <GameCanvas scene={scene} />
+            </div>
             <div className="vault-card vault-controls">
               <b className="vault-section-title">{TAB_LABEL[tab]}</b>
               <label>Stake ({snap.profile.currency === 'SC' ? 'Sweeps Coins, cents · 10 = 0.10' : 'Gold Coins'})

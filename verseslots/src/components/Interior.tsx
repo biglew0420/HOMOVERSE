@@ -158,8 +158,8 @@ export function Interior({
       floor: '#1a100c',
     },
     'comedy-corner': {
-      mood: 'A side room with a groovy snail mural and a laugh track that never quite starts.',
-      detail: 'Comedy Corner only. The elves do not come in here.',
+      mood: 'A smoke-filled comedy room with neon cabinets, lava lamps, and a laugh that actually lands.',
+      detail: 'Three 3D comedy slots. Homo Elves stay in the luxury workshop and do not come in here.',
       floor: '#12180f',
     },
     'bingo-lounge': {

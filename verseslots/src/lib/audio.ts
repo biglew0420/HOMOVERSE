@@ -148,6 +148,15 @@ class DemoAudio {
     this.blip(1568, 0.12, 0.03, 'sine', 0.1);
   }
 
+  fanfare() {
+    this.blip(392, 0.18, 0.08, 'triangle');
+    this.blip(523.25, 0.2, 0.07, 'sine', 0.1);
+    this.blip(659.25, 0.22, 0.06, 'sine', 0.2);
+    this.blip(783.99, 0.26, 0.06, 'triangle', 0.32);
+    this.blip(1046.5, 0.4, 0.05, 'sine', 0.46);
+    this.coinShower();
+  }
+
   private maybeChime() {
     if (!this.started || this.muted || !this.nearLounge) return;
     const now = performance.now();

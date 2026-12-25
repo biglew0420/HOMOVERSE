@@ -63,7 +63,7 @@ export function useOnlineWorld(opts: {
       }
     };
     void beat();
-    const presenceTimer = window.setInterval(() => { void beat(); }, 2000);
+    const presenceTimer = window.setInterval(() => { void beat(); }, 450);
     const duelTimer = window.setInterval(() => { void refreshDuels(); }, 1500);
     void refreshDuels();
     return () => {
