@@ -8,6 +8,7 @@ import {
   DEFAULT_SLOT_DESIGN,
 } from '../lib/slotMath';
 import { SlotSymbol } from './slot/Symbols';
+import { BetBadge } from './casino/BetBadge';
 
 const SAMPLE: [SymbolId, SymbolId, SymbolId] = ['champagne', 'crown', 'champagne'];
 
@@ -263,6 +264,7 @@ export function SlotMachine({ name, credits, epoch, onSpend, onPayout, onClose }
       </div>
       <div className="result" data-testid="spin-result" role="status">{result}</div>
       <div className="spinwrap">
+        <BetBadge stake={DEMO_STAKE} currency="HOUSE" min={1} max={1} disabled onChange={() => undefined} />
         <button
           type="button"
           className="spin"

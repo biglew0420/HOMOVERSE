@@ -18,6 +18,7 @@ import {
 } from '@sweep';
 import { demoAudio } from '../../lib/audio';
 import { SlotGlyph } from '../slot/SlotGlyphs';
+import { BetBadge } from './BetBadge';
 import { PlinkoBoard } from './PlinkoBoard';
 import { useSweep } from './SweepProvider';
 
@@ -60,6 +61,9 @@ export function SweepSlot({ titleId, onBack }: { titleId: string; onBack: () => 
   const [winCells, setWinCells] = useState<Set<string>>(new Set());
   const [popup, setPopup] = useState<string | null>(null);
   const [cascadeLabel, setCascadeLabel] = useState<string | null>(null);
+  const [cascadePhase, setCascadePhase] = useState<'idle' | 'pulse' | 'pop' | 'drop'>('idle');
+  const [gapCells, setGapCells] = useState<Set<string>>(new Set());
+  const [clusterPay, setClusterPay] = useState<string | null>(null);
   const [bonusPath, setBonusPath] = useState<number[]>([]);
   const [bonusDropKey, setBonusDropKey] = useState('idle');
   const [spinTick, setSpinTick] = useState(0);
@@ -109,16 +113,31 @@ export function SweepSlot({ titleId, onBack }: { titleId: string; onBack: () => 
   if (!title || !snap) return null;
 
   const playCascade = async (steps: CascadeStep[], finalGrid: SlotGrid) => {
-    for (const step of steps) {
+    for (const [index, step] of steps.entries()) {
       setGrid(step.grid);
       setWinCells(new Set(step.removed.map((cell) => `${cell.reel}:${cell.row}`)));
+      setGapCells(new Set());
+      setCascadePhase('pulse');
       setCascadeLabel(`Cascade ×${step.multiplier}`);
+      setClusterPay(`+${currency === 'SC' ? formatSc(step.payout) : step.payout}`);
       setPopup(`+${currency === 'SC' ? formatSc(step.payout) : step.payout}`);
+      await wait(350);
+      setCascadePhase('pop');
       demoAudio.cascadePop();
-      await wait(420);
+      await wait(300);
       setWinCells(new Set());
+      setGapCells(new Set(step.removed.map((cell) => `${cell.reel}:${cell.row}`)));
+      setCascadePhase('drop');
+      const nextGrid = steps[index + 1]?.grid ?? finalGrid;
+      await wait(80);
+      setGrid(nextGrid);
+      demoAudio.reelStop();
+      await wait(380);
+      setGapCells(new Set());
+      setClusterPay(null);
     }
     setGrid(finalGrid);
+    setCascadePhase('idle');
     setCascadeLabel(null);
   };
 
@@ -254,32 +273,34 @@ export function SweepSlot({ titleId, onBack }: { titleId: string; onBack: () => 
           ))}
         </div>
       )}
-      <div className={`slot-grid reels-${title.reels} rows-${title.rows} ${spinning ? 'spinning' : ''}`} data-testid="slot-grid">
+      <div className={`slot-grid reels-${title.reels} rows-${title.rows} ${spinning ? 'spinning' : ''} cascade-${cascadePhase}`} data-testid="slot-grid" data-cascade-phase={cascadePhase}>
         {shown.map((column, reel) => (
-          <div key={reel} className={`slot-reel ${spinning && stopped <= reel ? 'reel-spin' : 'reel-stop'}`}>
+          <div key={reel} className={`slot-reel ${spinning && stopped <= reel ? 'reel-spin' : 'reel-stop'} ${cascadePhase === 'drop' ? 'cascade-drop' : ''}`} style={{ animationDelay: `${reel * 40}ms` }}>
             {column.map((symbol, row) => {
               const index = reel * title.rows + row;
               const locked = coins[index];
               const win = winCells.has(`${reel}:${row}`);
+              const gap = gapCells.has(`${reel}:${row}`);
               const spinningReel = spinning && stopped <= reel;
               const shownSymbol = spinningReel ? title.symbols[(spinTick + reel * 3 + row) % title.symbols.length].id : symbol;
               return (
-                <div key={row} className={`slot-cell ${locked ? 'locked' : ''} ${win ? 'win-pop' : ''}`} data-locked={locked ? 'yes' : 'no'}>
-                  <SlotGlyph id={locked ? 'coin' : shownSymbol} size={title.rows === 1 ? 88 : title.rows === 5 ? 42 : 62} coinLabel={coinText(locked, currency)} />
+                <div key={row} className={`slot-cell ${locked ? 'locked' : ''} ${win ? 'win-pop cascade-pulse' : ''} ${cascadePhase === 'pop' && win ? 'cascade-shatter' : ''} ${gap ? 'cascade-gap' : ''} ${cascadePhase === 'drop' ? 'cascade-land' : ''}`} data-locked={locked ? 'yes' : 'no'}>
+                  {!gap && <SlotGlyph id={locked ? 'coin' : shownSymbol} size={title.rows === 1 ? 88 : title.rows === 5 ? 42 : 62} coinLabel={coinText(locked, currency)} />}
                   {locked && <span className="lock-tag">LOCKED</span>}
+                  {win && clusterPay && <span className="cluster-pay">{clusterPay}</span>}
                 </div>
               );
             })}
           </div>
         ))}
       </div>
-      {cascadeLabel && <p className="cascade-label" data-testid="cascade-label">{cascadeLabel}</p>}
+      {cascadeLabel && <p className="cascade-label slam" data-testid="cascade-label">{cascadeLabel}</p>}
       {popup && <div className="win-popup" data-testid="win-popup">{popup}</div>}
       {hold && <p data-testid="hold-status" className="hold-status">Locked coins stay. A new coin resets respins to 3. A full grid awards Grand.</p>}
       {bonus?.kind === 'plinko-drop' && (
         <div className="bonus-panel" data-testid="elves-plinko-bonus">
           <p>Drop each ornament. The bounce follows the proven peg path into a multiplier, coin, or jackpot pocket.</p>
-          <PlinkoBoard path={bonusPath} rows={8} bonus dropKey={bonusDropKey} />
+          <PlinkoBoard path={bonusPath} rows={8} bonus board="elves" dropKey={bonusDropKey} />
           <button type="button" data-testid="drop-ornament" onClick={dropOrnament} disabled={bonus.dropsLeft < 1}>Drop ornament · {bonus.dropsLeft} left</button>
         </div>
       )}
@@ -305,11 +326,10 @@ export function SweepSlot({ titleId, onBack }: { titleId: string; onBack: () => 
       )}
       <p data-testid="slot-result" className="slot-result">{message}</p>
       <div className="slot-controls">
-        <label>Stake
-          <select data-testid="slot-stake" value={stake} onChange={(event) => setStake(Number(event.target.value))} disabled={Boolean(hold) || Boolean(bonus) || spinning}>
-            {stakes.map((value) => <option key={value} value={value}>{currency === 'SC' ? `${formatSc(value)} SC` : formatHgc(value)}</option>)}
-          </select>
-        </label>
+        <BetBadge stake={stake} currency={currency} chips={stakes} min={stakes[0]} max={stakes[stakes.length - 1]} step={stakes[0]} disabled={Boolean(hold) || Boolean(bonus) || spinning} onChange={setStake} />
+        <select className="sr-only" data-testid="slot-stake" value={stake} onChange={(event) => setStake(Number(event.target.value))} disabled={Boolean(hold) || Boolean(bonus) || spinning}>
+          {stakes.map((value) => <option key={value} value={value}>{currency === 'SC' ? `${formatSc(value)} SC` : formatHgc(value)}</option>)}
+        </select>
         <button type="button" className="slot-spin" data-testid="slot-spin" disabled={spinning || busy || Boolean(bonus)} onClick={play}>
           {spinning || busy ? '…' : hold ? 'RESPIN' : 'SPIN'}
         </button>

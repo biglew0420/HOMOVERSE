@@ -4,6 +4,28 @@ export { hmacSha256Hex, sha256Hex } from './hash';
 export { crashPoint, diceOutcome, minePositions, minesMultiplier, plinkoExpectedReturn, plinkoMultipliers, resolveCrash, resolveDice, resolvePlinko } from './games';
 export type { CrashParams, DiceParams, MinesParams, PlinkoParams } from './games';
 export {
+  GATE_STACK,
+  HOUSE_PLINKO_RTP,
+  MAX_PLINKO_REDROPS,
+  PLINKO_RISKS,
+  PLINKO_ROWS,
+  PLINKO_THEMES,
+  STORM_BALL_COUNT,
+  assertPlinkoRows,
+  gateRows,
+  gateStackMultiplier,
+  gatesHit,
+  loungePlinkoExpectedReturn,
+  pathHitsPortal,
+  plinkoBoardMultipliers,
+  plinkoPortal,
+  resolveBoardPlinko,
+  stormBonusMultipliers,
+} from './plinko';
+export type { PlinkoBoardId, PlinkoBonusKind, PlinkoRisk, PlinkoRows, PlinkoTheme } from './plinko';
+export { SCRATCH_TICKETS, resolveScratchTicket, scratchTicketById, scratchTicketReturn, ticketsForTier } from './scratch';
+export type { ScratchTicket } from './scratch';
+export {
   BONUS_PLINKO_ROWS,
   CASCADE_MULTIPLIERS,
   HOMO_ELVES_POCKETS,
@@ -48,6 +70,7 @@ export {
   GAME_TIER,
   HOUSE_RTP,
   MAX_PAYOUT_MULT,
+  PENNY_GAMES,
   POOL_BOOST_HGC,
   POOL_BOOST_SC,
   assertStake,
@@ -66,6 +89,7 @@ export {
   resolveComedySpin,
   resolveLoungePlinko,
   resolvePennySlots,
+  resolvePennyWheel,
   resolveScratch,
   surpriseJackpotDrop,
   weekendWindow,

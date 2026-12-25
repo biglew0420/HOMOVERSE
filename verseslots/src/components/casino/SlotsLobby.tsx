@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { SLOT_TITLES, ageAllowed, evaluateGeofence, slotById, type SlotKind } from '@sweep';
 import { CurrencyBar } from './CurrencyBar';
+import { GameArt } from './GameArt';
 import { SweepSlot } from './SweepSlot';
 import { useSweep } from './SweepProvider';
 
@@ -70,8 +71,7 @@ export function SlotsLobby({ onClose, embedded = false }: { onClose: () => void;
                 onClick={() => setOpenId(title.id)}
                 style={{ ['--slot-trim' as string]: title.palette.trim, ['--slot-glow' as string]: title.palette.glow, background: `linear-gradient(180deg, ${title.palette.bg}, #0b0b10)` }}
               >
-                <span className="slot-card-kind">{title.kind === 'hold' ? 'Hold and win' : title.kind === 'jackpot' ? 'Jackpot' : title.kind === 'classic' ? 'Classic' : title.kind === 'cascade' || title.tumble ? 'Cascade' : 'Video reels'}</span>
-                <strong>{title.name}</strong>
+                <GameArt title={title.name} emblem={title.name.slice(0, 2).toUpperCase()} accent={title.palette.trim} foil={title.palette.glow} kind={title.kind === 'hold' ? 'Hold and win' : title.kind === 'jackpot' ? 'Jackpot' : title.kind === 'classic' ? 'Classic' : title.kind === 'cascade' || title.tumble ? 'Cascade' : 'Video reels'} />
                 <span>{title.tagline}</span>
               </button>
             ))}

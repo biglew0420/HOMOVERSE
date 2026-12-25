@@ -63,8 +63,9 @@ export function Avatar({
       lastPos.current = { x: sim.current.x, z: sim.current.z };
       const moving = Math.hypot(moveInput.x, moveInput.z) > 0.08;
       const breathe = Math.sin(state.clock.elapsedTime * 1.7) * 0.015;
-      const swing = moving ? Math.sin(state.clock.elapsedTime * 8) : 0;
-      body.position.set(sim.current.x, moving ? Math.abs(Math.sin(state.clock.elapsedTime * 8)) * 0.03 : breathe, sim.current.z);
+      const stride = moveInput.sprint ? 13 : 8;
+      const swing = moving ? Math.sin(state.clock.elapsedTime * stride) : 0;
+      body.position.set(sim.current.x, moving ? Math.abs(Math.sin(state.clock.elapsedTime * stride)) * (moveInput.sprint ? 0.05 : 0.03) : breathe, sim.current.z);
       body.rotation.y = lookInput.yaw + Math.PI;
       if (legL.current) legL.current.rotation.x = swing * 0.7;
       if (legR.current) legR.current.rotation.x = -swing * 0.7;

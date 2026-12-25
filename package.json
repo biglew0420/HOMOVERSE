@@ -2,6 +2,11 @@
   "name": "homoverse",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "cd verseslots && npm test",
+    "typecheck": "cd verseslots && npm run typecheck",
+    "build": "cd verseslots && npm run build"
+  },
   "dependencies": {
     "@vercel/blob": "3.0.1"
   }

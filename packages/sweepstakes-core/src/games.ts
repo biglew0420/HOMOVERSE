@@ -1,34 +1,27 @@
+import {
+  HOUSE_PLINKO_RTP,
+  assertPlinkoRows,
+  binomialProbs,
+  plinkoBoardMultipliers,
+  resolveBoardPlinko,
+  type PlinkoRisk,
+  type PlinkoRows,
+} from './plinko';
+
 export type InstantGame = 'dice' | 'plinko' | 'crash';
 
 export type DiceParams = { target: number };
-export type PlinkoParams = { rows: 8 | 12 | 16 };
+export type PlinkoParams = { rows: PlinkoRows; risk?: PlinkoRisk };
 export type CrashParams = { cashoutAt: number };
 export type MinesParams = { mineCount: number };
 
-const SHAPES: Record<8 | 12 | 16, number[]> = {
-  8: [5.6, 2.1, 1.1, 1, 0.5, 1, 1.1, 2.1, 5.6],
-  12: [10, 3, 1.6, 1.4, 1.1, 1, 0.5, 1, 1.1, 1.4, 1.6, 3, 10],
-  16: [16, 9, 2, 1.4, 1.4, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.4, 1.4, 2, 9, 16],
-};
+export { binomialProbs };
 
-export function binomialProbs(rows: number): number[] {
-  const probs: number[] = [];
-  for (let k = 0; k <= rows; k++) {
-    let c = 1;
-    for (let i = 0; i < k; i++) c = (c * (rows - i)) / (i + 1);
-    probs.push(c / 2 ** rows);
-  }
-  return probs;
+export function plinkoMultipliers(rows: PlinkoRows, rtp: number): number[] {
+  return plinkoBoardMultipliers('classic', rows, 'medium').map((value) => Math.round(value * (rtp / HOUSE_PLINKO_RTP) * 100) / 100);
 }
 
-export function plinkoMultipliers(rows: 8 | 12 | 16, rtp: number): number[] {
-  const shape = SHAPES[rows];
-  const probs = binomialProbs(rows);
-  const ev = shape.reduce((sum, weight, index) => sum + weight * probs[index], 0);
-  return shape.map((weight) => Math.round(((weight * rtp) / ev) * 100) / 100);
-}
-
-export function plinkoExpectedReturn(rows: 8 | 12 | 16, rtp: number): number {
+export function plinkoExpectedReturn(rows: PlinkoRows, rtp: number): number {
   const table = plinkoMultipliers(rows, rtp);
   return binomialProbs(rows).reduce((sum, prob, index) => sum + prob * table[index], 0);
 }
@@ -84,21 +77,16 @@ export function resolveDice(float: number, stake: number, params: DiceParams, rt
 }
 
 export function resolvePlinko(floats: readonly number[], stake: number, params: PlinkoParams, rtp: number) {
-  if (floats.length < params.rows) throw new Error('plinko floats');
-  let rights = 0;
-  const path: number[] = [];
-  for (let row = 0; row < params.rows; row++) {
-    const right = floats[row] >= 0.5 ? 1 : 0;
-    path.push(right);
-    rights += right;
-  }
-  const table = plinkoMultipliers(params.rows, rtp);
-  const multiplier = table[rights];
-  const payout = payoutUnits(stake, multiplier, multiplier > 0);
+  const rows = assertPlinkoRows(params.rows);
+  if (floats.length < rows) throw new Error('plinko floats');
+  const resolved = resolveBoardPlinko(floats, stake, 'vault', rows, params.risk ?? 'medium');
+  const last = resolved.public.balls[0];
+  const scale = rtp / HOUSE_PLINKO_RTP;
+  const payout = payoutUnits(stake, last.multiplier * scale, last.multiplier > 0);
   const detail = payout > 0
-    ? `Ball landed in slot ${rights}. Returned ${payout}.`
-    : `Ball landed in slot ${rights}. No return this round.`;
-  return { payout, detail, public: { path, bucket: rights, multiplier } };
+    ? `Ball landed in slot ${last.bucket}. Returned ${payout}.`
+    : `Ball landed in slot ${last.bucket}. No return this round.`;
+  return { payout, detail, public: { path: last.path, bucket: last.bucket, multiplier: last.multiplier, rows, risk: params.risk ?? 'medium', drops: last.drops, redrops: resolved.public.redrops } };
 }
 
 export function resolveCrash(float: number, stake: number, params: CrashParams, rtp: number) {

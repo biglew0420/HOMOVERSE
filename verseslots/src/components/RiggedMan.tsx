@@ -113,7 +113,7 @@ export function RiggedMan({ style, motion, physical = false, castShadow = true, 
       const s = speedRef.current;
       play(s > 3.2 ? 'jog' : s > 0.25 ? 'walk' : 'idle');
       const a = current.current ? actions[current.current] : null;
-      if (a && current.current === 'walk') a.timeScale = Math.min(1.6, Math.max(0.7, s / 1.6));
+      if (a && (current.current === 'walk' || current.current === 'jog')) a.timeScale = Math.min(1.9, Math.max(0.7, s / 1.6));
     }
     mixer.update(Math.min(dt, 0.1));
   });

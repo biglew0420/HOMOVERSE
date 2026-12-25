@@ -14,7 +14,7 @@ import { theme } from '../../lib/theme';
 import { MOCK_CONNECTOR } from '../../lib/sweepstakes/mockWallet';
 import { CurrencyBar } from './CurrencyBar';
 import { GameCanvas, type GameScene } from './GameCanvas';
-import { PlinkoBoard } from './PlinkoBoard';
+import { BetBadge } from './BetBadge';
 import { ChallengesPanel, HistoryPanel, LeaderboardPanel, PurchaseDesk, RedemptionDesk } from './CasinoExtras';
 import { SlotsLobby } from './SlotsLobby';
 import { LoungeHub } from './LoungeHub';
@@ -75,7 +75,6 @@ export function CasinoFloor({ onClose, startTab = 'slots' }: { onClose: () => vo
   const [dob, setDob] = useState('1990-01-01');
   const [stake, setStake] = useState(100);
   const [target, setTarget] = useState(50);
-  const [rows, setRows] = useState<8 | 12 | 16>(12);
   const [cashoutAt, setCashoutAt] = useState(1.5);
   const [mines, setMines] = useState(3);
   const [redeemAmount, setRedeemAmount] = useState(100);
@@ -139,9 +138,8 @@ export function CasinoFloor({ onClose, startTab = 'slots' }: { onClose: () => vo
             <GameCanvas scene={scene} />
             <div className="vault-card vault-controls">
               <b className="vault-section-title">{TAB_LABEL[tab]}</b>
-              <label>Stake ({snap.profile.currency === 'SC' ? 'Sweeps Coins, cents · 10 = 0.10' : 'Gold Coins'})
-                <input data-testid="stake-input" style={{ ...button, width: '100%' }} type="number" min={1} step={1} value={stake} onChange={(event) => setStake(Number(event.target.value))} />
-              </label>
+              <BetBadge stake={stake} currency={snap.profile.currency} chips={snap.profile.currency === 'SC' ? [10, 20, 50, 100] : [10, 50, 100, 200]} min={1} step={10} onChange={setStake} />
+              <input data-testid="stake-input" type="hidden" value={stake} readOnly />
               {tab === 'dice' && (
                 <label>Roll under
                   <input data-testid="dice-target" style={{ ...button, width: '100%' }} type="number" min={2} max={96} value={target} onChange={(event) => setTarget(Number(event.target.value))} />

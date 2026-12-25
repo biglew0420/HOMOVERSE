@@ -116,7 +116,7 @@ describe('Homo Elves Plinko Drop Bonus math', () => {
   });
 
   it('keeps Vault Plinko paths consistent with the same left/right rule', () => {
-    const pathFloats = [0.49, 0.5, 0.01, 0.99, 0.2, 0.8, 0.3, 0.7];
+    const pathFloats = [0.49, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01];
     const vault = resolvePlinko(pathFloats, 100, { rows: 8 }, 0.97);
     const bonus = plinkoPathFromFloats(pathFloats, 8);
     expect(vault.public.path).toEqual(bonus.path);

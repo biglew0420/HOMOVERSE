@@ -1,6 +1,15 @@
 /** Lounge games, bet ladder, pools, and raffle math. Play uses HGC or Sweeps Coins. */
 
-import { payoutUnits, plinkoMultipliers, resolvePlinko, type PlinkoParams } from './games';
+import { payoutUnits, resolveCrash, resolveDice, resolvePlinko, type PlinkoParams } from './games';
+import {
+  PLINKO_THEMES,
+  reservedPlinkoFloats,
+  resolveBoardPlinko,
+  type PlinkoBoardId,
+  type PlinkoRisk,
+  type PlinkoRows,
+} from './plinko';
+import { resolveScratchTicket } from './scratch';
 import { JACKPOT_TIERS, type JackpotMeters, type JackpotTier } from './slots';
 
 export const HOUSE_RTP = 0.945;
@@ -11,8 +20,15 @@ export const POOL_BOOST_HGC = 100;
 export type BetTier = 'penny' | 'dime' | 'twenty' | 'dollar';
 export type LoungeGameId =
   | 'penny-slots'
+  | 'penny-slots-crown'
+  | 'penny-slots-rose'
   | 'penny-plinko'
   | 'penny-scratch'
+  | 'penny-bingo'
+  | 'penny-blackjack'
+  | 'penny-dice'
+  | 'penny-crash'
+  | 'penny-wheel'
   | 'comedy-snail'
   | 'comedy-brunch'
   | 'comedy-groupchat'
@@ -22,10 +38,14 @@ export type LoungeGameId =
   | 'crown-bumper-plinko'
   | 'velvet-jackpot-plinko'
   | 'turbo-rain-plinko'
+  | 'gates-plinko'
+  | 'storm-plinko'
+  | 'vault-plinko'
   | 'hold-slots'
   | 'homo-elves'
   | 'elves-plinko'
   | 'blackjack'
+  | 'scratch-ticket'
   | 'high-limit-jackpots';
 
 export const BET_TIERS: Record<BetTier, { scMin: number; hgcMin: number; label: string }> = {
@@ -37,8 +57,15 @@ export const BET_TIERS: Record<BetTier, { scMin: number; hgcMin: number; label: 
 
 export const GAME_TIER: Record<LoungeGameId, BetTier> = {
   'penny-slots': 'penny',
+  'penny-slots-crown': 'penny',
+  'penny-slots-rose': 'penny',
   'penny-plinko': 'penny',
   'penny-scratch': 'penny',
+  'penny-bingo': 'penny',
+  'penny-blackjack': 'penny',
+  'penny-dice': 'penny',
+  'penny-crash': 'penny',
+  'penny-wheel': 'penny',
   'comedy-snail': 'dime',
   'comedy-brunch': 'dime',
   'comedy-groupchat': 'dime',
@@ -48,12 +75,29 @@ export const GAME_TIER: Record<LoungeGameId, BetTier> = {
   'crown-bumper-plinko': 'twenty',
   'velvet-jackpot-plinko': 'twenty',
   'turbo-rain-plinko': 'twenty',
+  'gates-plinko': 'twenty',
+  'storm-plinko': 'twenty',
+  'vault-plinko': 'dime',
   'hold-slots': 'twenty',
   'homo-elves': 'dollar',
   'elves-plinko': 'dollar',
   blackjack: 'dollar',
+  'scratch-ticket': 'dime',
   'high-limit-jackpots': 'dollar',
 };
+
+export const PENNY_GAMES: LoungeGameId[] = [
+  'penny-slots',
+  'penny-slots-crown',
+  'penny-slots-rose',
+  'penny-plinko',
+  'penny-scratch',
+  'penny-bingo',
+  'penny-blackjack',
+  'penny-dice',
+  'penny-crash',
+  'penny-wheel',
+];
 
 export const MAX_PAYOUT_MULT = 250;
 
@@ -81,74 +125,61 @@ export function poolContribution(stake: number, boost: boolean, currency: 'GC' |
   return slice + extra;
 }
 
-export type PlinkoVariant = 'classic' | 'twin-split' | 'elves' | 'crown' | 'velvet' | 'turbo' | 'penny';
+export type PlinkoVariant = PlinkoBoardId;
 
 export type LiveBall = {
   path: number[];
   bucket: number;
   multiplier: number;
   splitAt?: number;
+  drops?: Array<{ path: number[]; bucket: number; multiplier: number; redrop: boolean; gatesHit: number; gateStack: number }>;
+  gatesHit?: number;
+  gateStack?: number;
 };
-
-function pathFrom(floats: readonly number[], rows: number, offset = 0): number[] {
-  return Array.from({ length: rows }, (_, row) => ((floats[offset + row] ?? 0) >= 0.5 ? 1 : 0));
-}
-
-function bucketOf(path: number[]): number {
-  return path.reduce((sum, step) => sum + step, 0);
-}
 
 export function resolveLoungePlinko(
   floats: readonly number[],
   stake: number,
   variant: PlinkoVariant,
   rtp = HOUSE_RTP,
-): { payout: number; detail: string; public: { variant: PlinkoVariant; balls: LiveBall[]; rows: number; jackpotWon: JackpotTier | null } } {
-  const rows = variant === 'penny' ? 8 : variant === 'turbo' ? 8 : 12;
-  const table = plinkoMultipliers(rows as 8 | 12 | 16, rtp);
-  const balls: LiveBall[] = [];
-  let jackpotWon: JackpotTier | null = null;
-
-  if (variant === 'twin-split') {
-    const splitAt = 3 + Math.floor((floats[0] ?? 0) * 5);
-    const left = pathFrom(floats, rows, 1);
-    const right = pathFrom(floats, rows, 1 + rows);
-    balls.push({ path: left, bucket: bucketOf(left), multiplier: table[bucketOf(left)], splitAt });
-    balls.push({ path: right, bucket: bucketOf(right), multiplier: table[bucketOf(right)], splitAt });
-  } else if (variant === 'turbo') {
-    for (let i = 0; i < 5; i++) {
-      const path = pathFrom(floats, rows, i * rows);
-      balls.push({ path, bucket: bucketOf(path), multiplier: table[bucketOf(path)] });
-    }
-  } else {
-    const path = pathFrom(floats, rows, 0);
-    let multiplier = table[bucketOf(path)];
-    if (variant === 'crown') {
-      const bumps = path.filter((_, row) => (floats[rows + row] ?? 0) > 0.82).length;
-      multiplier = Math.round((multiplier + bumps * 0.2) * 100) / 100;
-    }
-    if (variant === 'velvet' || variant === 'elves') {
-      const bucket = bucketOf(path);
-      if (bucket === 0) jackpotWon = 'grand';
-      else if (bucket === 1) jackpotWon = 'major';
-      else if (bucket === rows - 1) jackpotWon = 'minor';
-      else if (bucket === rows) jackpotWon = 'mini';
-    }
-    balls.push({ path, bucket: bucketOf(path), multiplier });
-  }
-
-  const raw = balls.reduce((sum, ball) => sum + stake * ball.multiplier, 0) / (variant === 'twin-split' || variant === 'turbo' ? balls.length : 1);
-  const payout = capPayout(stake, Math.floor(raw));
-  const detail = `${variant} Plinko paid ${payout} across ${balls.length} ball${balls.length === 1 ? '' : 's'}.`;
-  return { payout, detail, public: { variant, balls, rows, jackpotWon } };
+  rows: PlinkoRows = 12,
+  risk: PlinkoRisk = 'medium',
+): { payout: number; detail: string; public: { variant: PlinkoVariant; balls: LiveBall[]; rows: number; risk: PlinkoRisk; jackpotWon: JackpotTier | null; stormBonus: LiveBall | null; redrops: number; bonus: string | null } } {
+  void rtp;
+  const board = variant === 'classic' ? 'classic' : variant;
+  const resolved = resolveBoardPlinko(floats, stake, board, rows, risk);
+  const balls: LiveBall[] = resolved.public.balls.map((ball) => ({
+    path: ball.path,
+    bucket: ball.bucket,
+    multiplier: ball.multiplier,
+    splitAt: ball.splitAt,
+    drops: ball.drops,
+    gatesHit: ball.gatesHit,
+    gateStack: ball.gateStack,
+  }));
+  const stormBonus = resolved.public.stormBonus
+    ? { path: resolved.public.stormBonus.path, bucket: resolved.public.stormBonus.bucket, multiplier: resolved.public.stormBonus.multiplier, drops: resolved.public.stormBonus.drops }
+    : null;
+  return {
+    payout: resolved.payout,
+    detail: resolved.detail,
+    public: {
+      variant,
+      balls,
+      rows,
+      risk,
+      jackpotWon: resolved.public.jackpotWon,
+      stormBonus,
+      redrops: resolved.public.redrops,
+      bonus: PLINKO_THEMES[board].bonus,
+    },
+  };
 }
 
-export function loungePlinkoFloats(variant: PlinkoVariant): number {
-  if (variant === 'twin-split') return 1 + 12 + 12;
-  if (variant === 'turbo') return 8 * 5;
-  if (variant === 'crown') return 12 + 12;
-  if (variant === 'penny') return 8;
-  return 12;
+export function loungePlinkoFloats(variant: PlinkoVariant, rows: PlinkoRows = 12): number {
+  const board = variant;
+  const balls = board === 'twin-split' ? 2 : board === 'turbo' ? 5 : board === 'storm' ? 100 : 1;
+  return reservedPlinkoFloats(rows, balls, PLINKO_THEMES[board].bonus, board === 'crown');
 }
 
 export type BingoCard = number[][];
@@ -290,34 +321,49 @@ export function resolveScratch(
   floats: readonly number[],
   stake: number,
   rtp = HOUSE_RTP,
-): { payout: number; detail: string; public: { cells: string[]; match: string | null } } {
-  const marks = ['H', 'CROWN', 'BAG', 'ELF', 'GOLD'];
-  const cells = Array.from({ length: 9 }, (_, i) => marks[Math.min(marks.length - 1, Math.floor((floats[i] ?? 0) * marks.length))]);
-  const counts = new Map<string, number>();
-  for (const cell of cells) counts.set(cell, (counts.get(cell) ?? 0) + 1);
-  let match: string | null = null;
-  let multiple = 0;
-  for (const [mark, count] of counts) {
-    if (count >= 3) {
-      match = mark;
-      multiple = mark === 'GOLD' ? 12 : mark === 'ELF' ? 8 : mark === 'BAG' ? 5 : 3;
-    }
-  }
-  const payout = capPayout(stake, Math.floor(stake * multiple * rtp));
-  return { payout, detail: match ? `Scratch match ${match}. Returned ${payout}.` : 'No scratch match.', public: { cells, match } };
+  ticketId = 'copper-penny-foil',
+): { payout: number; detail: string; public: { cells: string[]; match: string | null; ticketId?: string; ticketName?: string } } {
+  const resolved = resolveScratchTicket(floats, stake, ticketId, rtp);
+  return { payout: capPayout(stake, resolved.payout), detail: resolved.detail, public: resolved.public };
 }
 
 export function resolvePennySlots(
   floats: readonly number[],
   stake: number,
   rtp = HOUSE_RTP,
-): { payout: number; detail: string; public: { reels: string[] } } {
-  const symbols = ['copper', 'gold', 'hgc', 'penny'];
+  theme: 'classic' | 'crown' | 'rose' = 'classic',
+): { payout: number; detail: string; public: { reels: string[]; theme: string } } {
+  const symbols = theme === 'crown' ? ['copper', 'crown', 'hgc', 'penny'] : theme === 'rose' ? ['rose', 'gold', 'hgc', 'penny'] : ['copper', 'gold', 'hgc', 'penny'];
   const reels = [0, 1, 2].map((i) => symbols[Math.min(3, Math.floor((floats[i] ?? 0) * 4))]);
   const win = reels[0] === reels[1] && reels[1] === reels[2];
-  const multiple = win ? (reels[0] === 'penny' ? 20 : reels[0] === 'hgc' ? 12 : 6) : 0;
+  const multiple = win ? (reels[0] === 'penny' ? 20 : reels[0] === 'hgc' || reels[0] === 'crown' ? 12 : 6) : 0;
   const payout = capPayout(stake, Math.floor(stake * multiple * rtp));
-  return { payout, detail: win ? `Penny line ${reels[0]}. Returned ${payout}.` : 'No penny line.', public: { reels } };
+  return { payout, detail: win ? `Penny line ${reels[0]}. Returned ${payout}.` : 'No penny line.', public: { reels, theme } };
+}
+
+export function resolvePennyWheel(
+  float: number,
+  stake: number,
+  rtp = HOUSE_RTP,
+): { payout: number; detail: string; public: { slice: string; multiplier: number } } {
+  const slices = [
+    { slice: 'Miss', multiplier: 0, weight: 65 },
+    { slice: 'Copper', multiplier: 1.5, weight: 20 },
+    { slice: 'Gold', multiplier: 3, weight: 10 },
+    { slice: 'Crown', multiplier: 8, weight: 5 },
+  ];
+  const total = slices.reduce((sum, item) => sum + item.weight, 0);
+  let cursor = float * total;
+  let picked = slices[0];
+  for (const slice of slices) {
+    cursor -= slice.weight;
+    if (cursor <= 0) {
+      picked = slice;
+      break;
+    }
+  }
+  const payout = capPayout(stake, Math.floor(stake * picked.multiplier * rtp));
+  return { payout, detail: `Penny Wheel landed ${picked.slice}. Returned ${payout}.`, public: { slice: picked.slice, multiplier: picked.multiplier } };
 }
 
 export function resolveComedySpin(
@@ -382,6 +428,6 @@ export function raffleTicketsFor(kind: 'join' | 'milestone' | 'bigwin' | 'amoe')
   return 1;
 }
 
-export { resolvePlinko };
-export type { PlinkoParams };
+export { resolvePlinko, resolveDice, resolveCrash };
+export type { PlinkoParams, PlinkoRisk, PlinkoRows };
 void payoutUnits;
