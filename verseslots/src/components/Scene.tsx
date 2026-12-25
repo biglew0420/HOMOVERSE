@@ -33,7 +33,7 @@ import { planetById } from '../lib/planets';
 
 export type NavGoal = { x: number; z: number; mode: 'walk' | 'jump'; yaw: number } | null;
 
-export type Other = Presence & { id: number | string };
+export type Other = Presence & { id: number | string; level?: number; xp?: number; planet?: string; liveStatus?: 'active' | 'idle' | 'playing' };
 type Sim = { x: number; z: number };
 
 type Props = {
@@ -50,6 +50,8 @@ type Props = {
   tagColor?: string;
   rank: HomovRankId;
   displayName: string;
+  playerLevel?: number;
+  onSelectPlayer?: (player: Other) => void;
   quality: QualitySettings;
   autoQuality?: boolean;
   onQualityDecline?: () => void;
@@ -303,7 +305,7 @@ function Lighting({ quality, planet }: { quality: QualitySettings; planet: Plane
   );
 }
 
-export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav, onArrived, memberBadge, tagColor, rank, displayName, quality, autoQuality = true, onQualityDecline, onQualityIncline, onQualityFallback, planetId = 'obsidian-prime' }: Props) {
+export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav, onArrived, memberBadge, tagColor, rank, displayName, playerLevel, onSelectPlayer, quality, autoQuality = true, onQualityDecline, onQualityIncline, onQualityFallback, planetId = 'obsidian-prime' }: Props) {
   const planet = planetById(planetId);
   const sim = useRef<Sim>({ x: me.x, z: me.z });
   useEffect(() => {
@@ -337,9 +339,19 @@ export function Scene({ me, setMe, others, district, avatar, locked, hotId, nav,
       <Mover setMe={setMe} sim={sim} district={district} locked={locked} nav={nav} onArrived={onArrived} />
       <FollowCam sim={sim} />
       <IdleThought sim={sim} locked={locked} />
-      <Avatar sim={sim} x={me.x} z={me.z} style={avatar} name={displayName} status={me.status} showLabel={Boolean(displayName)} memberBadge={memberBadge} tagColor={tagColor} rigged physical={quality.physicalMaterials} />
+      <Avatar sim={sim} x={me.x} z={me.z} style={avatar} name={displayName || me.name} status={me.status} showLabel level={playerLevel} memberBadge={memberBadge} tagColor={tagColor} rigged physical={quality.physicalMaterials} />
       {others.map((other) => (
-        <Avatar key={other.id} x={other.x} z={other.z} style={remoteStyle(other.color)} name={other.name} status={other.status} />
+        <Avatar
+          key={other.id}
+          x={other.x}
+          z={other.z}
+          style={remoteStyle(other.color)}
+          name={other.name}
+          status={other.liveStatus ?? other.status}
+          level={other.level}
+          showLabel
+          onSelect={onSelectPlayer ? () => onSelectPlayer(other) : undefined}
+        />
       ))}
     </Canvas>
   );

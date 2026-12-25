@@ -205,6 +205,10 @@
   color: #e0c36a;
   box-shadow: 0 0 16px #c9a45b66;
 }
+@keyframes guideDrop {
+  from { transform: translateY(-8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
 
 .slots-lobby,
 .slots-lobby * { box-sizing: border-box; }
