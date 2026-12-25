@@ -50,8 +50,8 @@ type SweepApi = {
   submitIdentity: (legalName: string) => void;
   markIdentity: (status: 'approved' | 'rejected') => void;
   playDice: (stake: number, target: number) => void;
-  playPlinko: (stake: number, rows: 8 | 12 | 16) => void;
-  playLounge: (game: LoungeGameId, stake: number, extra?: { variant?: PlinkoVariant; cards?: number; action?: 'stand' | 'hit'; boost?: boolean; comedy?: 'snail' | 'munchies' | 'hotbox' }) => BetRecord | null;
+  playPlinko: (stake: number, rows: 8 | 10 | 12 | 14 | 16, risk?: 'low' | 'medium' | 'high') => void;
+  playLounge: (game: LoungeGameId, stake: number, extra?: { variant?: PlinkoVariant; cards?: number; action?: 'stand' | 'hit'; boost?: boolean; comedy?: 'snail' | 'munchies' | 'hotbox'; rows?: 8 | 10 | 12 | 14 | 16; risk?: 'low' | 'medium' | 'high'; ticketId?: string; cashoutAt?: number; target?: number }) => BetRecord | null;
   joinWeekendRace: () => void;
   claimAmoeRaffle: () => void;
   playCrash: (stake: number, cashoutAt: number) => void;
@@ -249,7 +249,7 @@ export function SweepProvider({ children }: { children: ReactNode }) {
     submitIdentity: (legalName) => run((session) => session.submitIdentity(legalName, Date.now())),
     markIdentity: (status) => run((session) => session.markIdentity(status)),
     playDice: (stake, target) => run((session) => session.playDice(stake, { target }, key(), Date.now())),
-    playPlinko: (stake, rows) => run((session) => session.playPlinko(stake, { rows }, key(), Date.now())),
+    playPlinko: (stake, rows, risk) => run((session) => session.playPlinko(stake, { rows, risk }, key(), Date.now())),
     playLounge: (game, stake, extra) => {
       let result: BetRecord | null = null;
       run((session) => {

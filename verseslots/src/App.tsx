@@ -13,7 +13,7 @@ import { ThemedSlot } from './components/ThemedSlot';
 import { DressUp, DanceFloor } from './components/Activities';
 import { machineById } from './lib/themedSlots';
 import { BUILDINGS } from './lib/buildings';
-import { GOLDEN_HOUR_ID } from './lib/shops';
+import { GOLDEN_HOUR_ID, HOMOGAP_SHOP_URL } from './lib/shops';
 import { acceptWinEvent, MAX_PLAY_PAYOUT, type SafeWin } from './lib/winEvent';
 import { useGeolocation } from './hooks/useGeolocation';
 import { DEFAULT_LAYOUT, isLayoutKey, layoutName, type AreaMode, type LayoutKey } from './lib/area';
@@ -423,7 +423,15 @@ function Game({ me, setMe, others, broadcast, wins, pushWin, online }: {
         onQualityFallback={() => setAdaptive((s) => lockAdaptive(s))}
       />
       {!overlayOpen && <LookPad />}
-      {!overlayOpen && <TouchJoystick disabled={false} size={landscape ? 92 : 112} />}
+      {!overlayOpen && (
+        <TouchJoystick
+          disabled={false}
+          size={landscape ? 92 : 112}
+          onDuel={() => { setPlayersOpen(true); setPlanetsOpen(false); }}
+          onSlots={() => setActivity('slots')}
+          onShop={() => { window.open(HOMOGAP_SHOP_URL, '_blank', 'noopener,noreferrer'); }}
+        />
+      )}
       <Hud
         online={world.online === 'online' ? 'online' : online}
         here={here}

@@ -23,7 +23,7 @@ import {
 } from '../lib/district';
 import { frameStats, tickFrameStats } from '../lib/frameStats';
 import { lookInput } from '../lib/lookInput';
-import { moveInput } from '../lib/moveInput';
+import { SPRINT_MULT, moveInput } from '../lib/moveInput';
 import type { Presence } from '../liveblocks';
 import { theme } from '../lib/theme';
 import { GuestThought } from './Npc';
@@ -158,9 +158,10 @@ function Mover({ setMe, sim, district, locked, nav, onArrived }: {
       vel.current.z = 0;
     }
     const wish = wishVector(ax, az, lookInput.yaw);
+    const speed = WALK_SPEED * (moveInput.sprint ? SPRINT_MULT : 1);
     const ease = 1 - Math.exp(-12 * stepDt);
-    vel.current.x += (wish.dx * WALK_SPEED - vel.current.x) * ease;
-    vel.current.z += (wish.dz * WALK_SPEED - vel.current.z) * ease;
+    vel.current.x += (wish.dx * speed - vel.current.x) * ease;
+    vel.current.z += (wish.dz * speed - vel.current.z) * ease;
     if (ax === 0 && az === 0 && Math.hypot(vel.current.x, vel.current.z) < 0.05) {
       vel.current.x = 0;
       vel.current.z = 0;

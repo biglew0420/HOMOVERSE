@@ -127,6 +127,29 @@ class DemoAudio {
     this.blip(392, 0.16, 0.05, 'sine', 0.04);
   }
 
+  warp() {
+    this.blip(220, 0.18, 0.07, 'sawtooth');
+    this.blip(660, 0.22, 0.05, 'sine', 0.06);
+    this.blip(1320, 0.28, 0.04, 'triangle', 0.12);
+  }
+
+  gateChime() {
+    this.blip(784, 0.1, 0.06, 'sine');
+    this.blip(1174, 0.14, 0.04, 'triangle', 0.05);
+  }
+
+  scratchReveal() {
+    this.blip(540, 0.06, 0.05, 'square');
+    this.blip(880, 0.08, 0.03, 'sine', 0.03);
+  }
+
+  stormFanfare() {
+    this.blip(196, 0.16, 0.07, 'triangle');
+    this.blip(392, 0.18, 0.06, 'sine', 0.08);
+    this.blip(587, 0.22, 0.05, 'sine', 0.16);
+    this.blip(784, 0.3, 0.05, 'triangle', 0.26);
+  }
+
   cascadePop() {
     this.blip(640, 0.07, 0.05, 'triangle');
     this.blip(420, 0.08, 0.04, 'sine', 0.03);

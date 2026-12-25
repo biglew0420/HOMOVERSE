@@ -154,7 +154,7 @@ export function Interior({
     },
     'penny-lounge': {
       mood: 'Copper, rose-gold chandeliers, black velvet, and a neon arch that says 1¢ PENNY SLOTS.',
-      detail: 'Penny Classic Slots, Penny Plinko, and Penny Scratch-Offs. Minimum 1¢ SC or 1 HGC.',
+      detail: '1¢ Penny Slots, 1¢ Penny Plinko, 1¢ Penny Scratch-Offs, and seven more penny games. Minimum 1¢ SC or 1 HGC.',
       floor: '#1a100c',
     },
     'comedy-corner': {
@@ -224,6 +224,9 @@ export function Interior({
           {shopId === 'members' && <Action testid="play-homo-bingo" onClick={onPlayBingo}>Play Homo Bingo</Action>}
           {shopId === 'homogap' && <Action testid="homogap-shop-link" href={HOMOGAP_SHOP_URL}>Shop homoGAP (opens in a new tab)</Action>}
           {shopId === 'vault' && <Action testid="enter-vault" onClick={onCasino}>Enter the floor</Action>}
+          {shopId === 'penny-lounge' && <Action testid="enter-penny-slots" onClick={onCasino}>1¢ Penny Slots</Action>}
+          {shopId === 'penny-lounge' && <Action testid="enter-penny-plinko" onClick={onCasino}>1¢ Penny Plinko</Action>}
+          {shopId === 'penny-lounge' && <Action testid="enter-penny-scratch" onClick={onCasino}>1¢ Penny Scratch-Offs</Action>}
           {shopId === 'penny-lounge' && <Action testid="enter-penny-lounge" onClick={onCasino}>Enter the Penny Lounge</Action>}
           {shopId === 'comedy-corner' && <Action testid="enter-comedy-corner" onClick={onCasino}>Enter Comedy Corner</Action>}
           {shopId === 'bingo-lounge' && <Action testid="enter-bingo-lounge" onClick={onCasino}>Enter the Bingo Lounge</Action>}

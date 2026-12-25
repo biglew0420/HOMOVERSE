@@ -21,7 +21,7 @@ export function plinkoBoardHeight(rows: number): number {
 
 export function plinkoLayout(width: number, height: number, rows: number): PlinkoLayout {
   const slots = rows + 1;
-  const bucketW = Math.max(26, Math.min(72, (width - 12) / slots - 4));
+  const bucketW = Math.max(16, Math.min(72, (width - 12) / slots - 3));
   const pad = bucketW / 2 + 6;
   const usable = Math.max(120, width - pad * 2);
   const pegGapX = usable / rows;

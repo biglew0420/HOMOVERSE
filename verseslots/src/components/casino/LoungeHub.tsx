@@ -2,32 +2,64 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BET_TIERS,
   HGC_DISCLAIMER,
+  PLINKO_THEMES,
+  SCRATCH_TICKETS,
   formatHgc,
   formatSc,
   minStake,
+  scratchTicketById,
+  ticketsForTier,
   weekendWindow,
   type LoungeGameId,
+  type PlinkoBoardId,
+  type PlinkoRisk,
+  type PlinkoRows,
   type PlinkoVariant,
 } from '@sweep';
 import { demoAudio } from '../../lib/audio';
-import { SCRATCH_TICKETS } from '../../lib/thumbnails';
+import { SCRATCH_TICKETS as SCRATCH_FACES } from '../../lib/thumbnails';
+import { BetBadge } from './BetBadge';
 import { ComedyCorner } from './ComedyCorner';
+import { CurrencyBar } from './CurrencyBar';
 import { GameCard, GameHero } from './GameCard';
 import { PlinkoBoard } from './PlinkoBoard';
+import { PlinkoControls } from './PlinkoControls';
 import { ScratchTicket } from './ScratchTicket';
-import { CurrencyBar } from './CurrencyBar';
 import { useSweep } from './SweepProvider';
 
-const PLINKO_GAMES: Array<{ id: LoungeGameId; variant: PlinkoVariant; name: string; blurb: string }> = [
-  { id: 'classic-gold-plinko', variant: 'classic', name: 'Classic Gold Plinko', blurb: 'One gold ball, twelve quiet rows.' },
-  { id: 'twin-split-plinko', variant: 'twin-split', name: 'Twin-Split Plinko', blurb: 'A splitter gate sends two live balls down together.' },
-  { id: 'elves-plinko', variant: 'elves', name: 'Homo Elves Plinko Drop', blurb: 'Flagship drop into jackpot pockets.' },
-  { id: 'crown-bumper-plinko', variant: 'crown', name: 'Crown Bumper Plinko', blurb: 'Gold bumpers ricochet and lift the multiplier.' },
-  { id: 'velvet-jackpot-plinko', variant: 'velvet', name: 'Velvet Jackpot Plinko', blurb: 'Edge buckets can open Mini, Minor, Major, or Grand.' },
-  { id: 'turbo-rain-plinko', variant: 'turbo', name: 'Turbo Rain Plinko', blurb: 'Five balls rain down in one drop.' },
-  { id: 'multiplier-gates-plinko', variant: 'gates', name: 'Multiplier Gates Plinko', blurb: 'Gold gates lift the multiplier as the ball drops.' },
-  { id: '100-ball-storm-plinko', variant: 'storm', name: '100-Ball Storm Plinko', blurb: 'A hundred balls storm the pockets in one drop.' },
+const PLINKO_GAMES: Array<{ id: LoungeGameId; variant: PlinkoBoardId; slug: string; name: string; blurb: string }> = [
+  { id: 'vault-plinko', variant: 'vault', slug: 'classic-gold-plinko', name: 'Vault Plinko', blurb: 'Golden Re-Drop Portal warps a hit ball back to the top.' },
+  { id: 'classic-gold-plinko', variant: 'classic', slug: 'classic-gold-plinko', name: 'Classic Gold Plinko', blurb: 'Pure-action gold ball down the quiet rows.' },
+  { id: 'twin-split-plinko', variant: 'twin-split', slug: 'twin-split-plinko', name: 'Twin-Split Plinko', blurb: 'A splitter gate sends two live energy orbs down together.' },
+  { id: 'elves-plinko', variant: 'elves', slug: 'elves-plinko', name: 'Homo Elves Plinko Drop', blurb: 'Emerald bonus drop into jackpot pockets.' },
+  { id: 'crown-bumper-plinko', variant: 'crown', slug: 'crown-bumper-plinko', name: 'Crown Bumper Plinko', blurb: 'Royal bumpers ricochet and lift the multiplier.' },
+  { id: 'velvet-jackpot-plinko', variant: 'velvet', slug: 'velvet-jackpot-plinko', name: 'Velvet Jackpot Plinko', blurb: 'Edge buckets can open Mini, Minor, Major, or Grand.' },
+  { id: 'turbo-rain-plinko', variant: 'turbo', slug: 'turbo-rain-plinko', name: 'Turbo Rain Plinko', blurb: 'Five streak balls rain down in one drop.' },
+  { id: 'multiplier-gates-plinko', variant: 'gates', slug: 'multiplier-gates-plinko', name: 'Multiplier Gates Plinko', blurb: 'Laser gates stack ×2 → ×4 → ×6.' },
+  { id: '100-ball-storm-plinko', variant: 'storm', slug: '100-ball-storm-plinko', name: '100-Ball Storm Plinko', blurb: 'Drop 100 balls and trigger the Golden Mega Bonus Ball.' },
 ];
+
+const PENNY_GAMES: Array<{ id: LoungeGameId; name: string; blurb: string; slug: string; testid: string }> = [
+  { id: 'penny-slots', name: '1¢ Penny Slots', blurb: 'Classic copper reels. The first station in the lounge.', slug: 'penny-slots', testid: 'play-penny-slots' },
+  { id: 'penny-slots-crown', name: '1¢ Copper Crown Slots', blurb: 'Crown pennies on a rose-gold cabinet.', slug: 'penny-slots', testid: 'play-penny-slots-crown' },
+  { id: 'penny-slots-rose', name: '1¢ Rose Gold Reels', blurb: 'Rose, gold, and penny lines.', slug: 'penny-slots', testid: 'play-penny-slots-rose' },
+  { id: 'penny-plinko', name: '1¢ Penny Plinko', blurb: 'Copper discs down the speakeasy pyramid.', slug: 'penny-plinko', testid: 'play-penny-plinko' },
+  { id: 'penny-scratch', name: '1¢ Penny Scratch-Offs', blurb: 'Six copper foil tickets starting at one cent.', slug: 'penny-scratch', testid: 'play-penny-scratch' },
+  { id: 'penny-bingo', name: '1¢ Penny Bingo', blurb: 'A copper hall with one to four cards.', slug: 'bingo', testid: 'play-penny-bingo' },
+  { id: 'penny-blackjack', name: '1¢ Penny Blackjack', blurb: 'Deal, hit, or stand for a penny stake.', slug: 'blackjack', testid: 'play-penny-blackjack' },
+  { id: 'penny-dice', name: '1¢ Penny Dice', blurb: 'Roll under 50 for a penny purse.', slug: 'dice', testid: 'play-penny-dice' },
+  { id: 'penny-crash', name: '1¢ Penny Crash', blurb: 'Leave at 1.50× before the copper curve breaks.', slug: 'crash', testid: 'play-penny-crash' },
+  { id: 'penny-wheel', name: '1¢ Penny Wheel', blurb: 'Spin the copper wheel for Miss, Copper, Gold, or Crown.', slug: 'penny-slots', testid: 'play-penny-wheel' },
+];
+
+type BallPub = { path: number[]; drops?: Array<{ path: number[]; redrop: boolean; gateStack?: number }> };
+
+function faceForTicket(ticketId: string): string {
+  const ticket = scratchTicketById(ticketId);
+  if (ticket.tier === 'penny') return SCRATCH_FACES['penny-scratch'].face;
+  if (ticket.tier === 'twenty' || ticket.tier === 'dollar') return SCRATCH_FACES['obsidian-scratch'].face;
+  return SCRATCH_FACES['gold-scratch'].face;
+}
 
 export function LoungeHub({ lane }: { lane: 'plinko' | 'comedy' | 'bingo' | 'blackjack' | 'scratch' | 'penny' | 'race' | 'legal' }) {
   const sweep = useSweep();
@@ -36,73 +68,122 @@ export function LoungeHub({ lane }: { lane: 'plinko' | 'comedy' | 'bingo' | 'bla
   const [stake, setStake] = useState(currency === 'SC' ? 10 : 10);
   const [boost, setBoost] = useState(false);
   const [cards, setCards] = useState(1);
+  const [rows, setRows] = useState<PlinkoRows>(12);
+  const [risk, setRisk] = useState<PlinkoRisk>('medium');
+  const [ticketId, setTicketId] = useState(lane === 'penny' ? 'copper-penny-foil' : 'classic-gold-scratch');
   const [message, setMessage] = useState('Pick a table.');
-  const [paths, setPaths] = useState<number[][]>([]);
-  const [scratch, setScratch] = useState<{ cells: string[]; match: string | null; payout: number; ticket: keyof typeof SCRATCH_TICKETS } | null>(null);
+  const [paths, setPaths] = useState<BallPub[]>([]);
+  const [stormBonusPath, setStormBonusPath] = useState<number[] | undefined>();
+  const [activeBoard, setActiveBoard] = useState<PlinkoBoardId>(lane === 'penny' ? 'penny' : 'classic');
+  const [scratch, setScratch] = useState<{ cells: string[]; match: string | null; payout: number; face: string } | null>(null);
   const [grid, setGrid] = useState<string[] | null>(null);
-  const [table, setTable] = useState<string | null>(null);
   const race = useMemo(() => weekendWindow(Date.now()), []);
 
   useEffect(() => {
     setPaths([]);
     setScratch(null);
     setGrid(null);
-    setTable(null);
+    setStormBonusPath(undefined);
     setMessage('Pick a table.');
-  }, [lane]);
+    setStake(lane === 'penny' ? 1 : currency === 'SC' ? 10 : 10);
+    setTicketId(lane === 'penny' ? 'copper-penny-foil' : 'classic-gold-scratch');
+  }, [lane, currency]);
 
   if (!snap) return null;
 
-  const play = (game: LoungeGameId, extra: { variant?: PlinkoVariant; cards?: number; action?: 'stand' | 'hit' } = {}) => {
+  const chips = lane === 'penny' ? [1, 5, 10, 25] : currency === 'SC' ? [10, 20, 50, 100] : [10, 20, 50, 100, 200];
+  const tickets = lane === 'penny' ? ticketsForTier('penny') : SCRATCH_TICKETS;
+  const stakeLabel = (game: LoungeGameId) => (currency === 'SC' ? formatSc(minStake(game, 'SC')) : formatHgc(minStake(game, 'GC')));
+
+  const play = (game: LoungeGameId, extra: { variant?: PlinkoVariant; cards?: number; action?: 'stand' | 'hit'; ticketId?: string } = {}) => {
     const min = minStake(game, currency);
     const useStake = Math.max(stake, min);
     demoAudio.spin();
-    const result = sweep.playLounge(game, useStake, { ...extra, boost });
+    const result = sweep.playLounge(game, useStake, { ...extra, boost, rows, risk, ticketId: extra.ticketId ?? ticketId });
     if (!result) {
       setMessage(sweep.notice || 'That play did not go through.');
       return;
     }
-    const pub = result.public as { balls?: Array<{ path: number[] }>; cells?: string[]; match?: string | null; calls?: number[]; player?: string[]; dealer?: string[]; grid?: string[]; reels?: string[] };
-    if (pub.balls) setPaths(pub.balls.map((ball) => ball.path));
-    else setPaths([]);
+    const pub = result.public as { balls?: BallPub[]; stormBonus?: { path: number[] } | null; cells?: string[]; match?: string | null; grid?: string[]; reels?: string[]; variant?: PlinkoBoardId };
+    if (pub.balls) {
+      setPaths(pub.balls);
+      setActiveBoard(pub.variant ?? extra.variant ?? 'classic');
+      setStormBonusPath(pub.stormBonus?.path);
+      if (pub.stormBonus) demoAudio.stormFanfare();
+      if (pub.balls.some((ball) => ball.drops?.some((drop) => drop.redrop))) demoAudio.warp();
+      if (game === 'multiplier-gates-plinko' || game === 'gates-plinko') demoAudio.gateChime();
+    } else {
+      setPaths([]);
+      setStormBonusPath(undefined);
+    }
     if (pub.cells) {
-      const ticket = (game === 'gold-scratch' || game === 'obsidian-scratch' || game === 'penny-scratch' ? game : 'penny-scratch') as keyof typeof SCRATCH_TICKETS;
-      setScratch({ cells: pub.cells, match: pub.match ?? null, payout: result.payout, ticket });
+      const marks = ['STAR', 'BAR', 'VAULT', 'DIAMOND', 'CROWN', 'HOMOCOIN'];
+      const cells = pub.cells.map((cell, index) => (marks.includes(cell) ? cell : marks[(cell.length + index) % marks.length]));
+      const match = pub.match && marks.includes(pub.match) ? pub.match : pub.match ? marks[pub.match.length % marks.length] : null;
+      setScratch({ cells, match, payout: result.payout, face: faceForTicket(extra.ticketId ?? ticketId) });
     }
     if (pub.grid || pub.reels) setGrid(pub.grid ?? pub.reels ?? null);
     setMessage(result.detail);
     if (result.payout > 0 && !pub.cells) demoAudio.win();
   };
 
-  const stakeLabel = (game: LoungeGameId) => (currency === 'SC' ? formatSc(minStake(game, 'SC')) : formatHgc(minStake(game, 'GC')));
-
   return (
     <section className="vault-card vault-span lounge-hub" data-testid={`lounge-${lane}`}>
       <CurrencyBar />
       <p className="hgc-disclaimer">{HGC_DISCLAIMER}</p>
-      <label>Stake ({currency === 'SC' ? 'Sweeps cents' : 'HGC'})
-        <input data-testid="lounge-stake" type="number" min={1} value={stake} onChange={(event) => setStake(Number(event.target.value))} />
-      </label>
-      <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <input data-testid="pool-boost" type="checkbox" checked={boost} onChange={(event) => setBoost(event.target.checked)} />
-        +0.10 SC / +100 HGC Pool Boost
-      </label>
+      {lane !== 'comedy' && (
+        <BetBadge
+          stake={stake}
+          currency={currency}
+          chips={chips}
+          min={lane === 'penny' ? 1 : minStake(lane === 'plinko' ? 'classic-gold-plinko' : lane === 'scratch' ? 'gold-scratch' : lane === 'bingo' ? 'bingo' : lane === 'blackjack' ? 'blackjack' : 'comedy-snail', currency)}
+          step={lane === 'penny' ? 1 : 10}
+          onChange={setStake}
+          note={lane === 'plinko' ? 'Storm charges 100 × this per-ball bet.' : undefined}
+        />
+      )}
+      {(lane === 'plinko' || lane === 'penny') && (
+        <PlinkoControls rows={rows} risk={risk} onRows={setRows} onRisk={setRisk} />
+      )}
+      {lane !== 'comedy' && (
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input data-testid="pool-boost" type="checkbox" checked={boost} onChange={(event) => setBoost(event.target.checked)} />
+          +0.10 SC / +100 HGC Pool Boost
+        </label>
+      )}
 
       {lane === 'plinko' && (
-        <div className="lounge-grid">
-          {PLINKO_GAMES.map((game) => (
-            <GameCard
-              key={game.id}
-              slug={game.id}
-              title={game.name}
-              kind="Plinko"
-              blurb={`${game.blurb} Min ${stakeLabel(game.id)}.`}
-              testId={`play-${game.id}`}
-              onClick={() => play(game.id, { variant: game.variant })}
+        <div className="lounge-grid plinko-lounge-grid">
+          {PLINKO_GAMES.map((game) => {
+            const theme = PLINKO_THEMES[game.variant];
+            return (
+              <GameCard
+                key={game.id}
+                slug={game.slug}
+                title={game.name}
+                kind={theme.bonusLabel ? 'BONUS' : 'Pure action'}
+                blurb={`${game.blurb} Min ${stakeLabel(game.id)}.`}
+                testId={`play-${game.id}`}
+                trim={theme.rim}
+                glow={theme.peg}
+                onClick={() => play(game.id, { variant: game.variant })}
+              />
+            );
+          })}
+          <button type="button" className="storm-drop" data-testid="drop-storm-100" onClick={() => play('100-ball-storm-plinko', { variant: 'storm' })}>
+            DROP 100 BALLS — AUTO BONUS!
+          </button>
+          {paths.length > 0 && (
+            <PlinkoBoard
+              path={paths[0]?.path ?? []}
+              paths={paths}
+              rows={rows}
+              risk={risk}
+              board={activeBoard}
+              dropKey={`${activeBoard}-${paths.map((ball) => ball.path.join('')).join('|')}`}
+              stormBonusPath={stormBonusPath}
             />
-          ))}
-          {paths.slice(0, 8).map((path, index) => <PlinkoBoard key={`${path.join('')}-${index}`} path={path} rows={Math.max(path.length, 8)} dropKey={`${index}-${path.join('')}`} bonus={false} />)}
-          {paths.length > 8 && <p>{paths.length} balls dropped. Showing the first eight boards.</p>}
+          )}
         </div>
       )}
 
@@ -126,40 +207,66 @@ export function LoungeHub({ lane }: { lane: 'plinko' | 'comedy' | 'bingo' | 'bla
         </div>
       )}
 
-      {(lane === 'scratch' || lane === 'penny') && (
-        <div className="lounge-grid">
-          {lane === 'penny' && <p className="penny-arch">1¢ PENNY SLOTS · Copper and Gold Lounge</p>}
-          {lane === 'penny' && (
-            <GameCard slug="penny-slots" title="Penny Classic Slots" kind="Penny" blurb={`Three copper reels. Min ${stakeLabel('penny-slots')}.`} testId="play-penny-slots" onClick={() => play('penny-slots')} />
-          )}
-          {lane === 'penny' && grid && <div className="scratch-grid" data-testid="penny-reels">{grid.map((cell, index) => <span key={`${cell}-${index}`}>{cell}</span>)}</div>}
-          {lane === 'penny' && (
-            <GameCard slug="penny-plinko" title="Penny Plinko" kind="Penny" blurb={`Eight quiet rows. Min ${stakeLabel('penny-plinko')}.`} testId="play-penny-plinko" onClick={() => play('penny-plinko', { variant: 'penny' })} />
-          )}
-          {lane === 'scratch' && (
-            <>
-              <GameCard slug="gold-scratch-off" title="Gold Vault Scratch-Off" kind="Scratch" blurb={`Foil ticket, image prizes. Min ${stakeLabel('gold-scratch')}.`} testId="play-gold-scratch" onClick={() => { setTable('gold-scratch'); play('gold-scratch'); }} />
-              <GameCard slug="gold-scratch-off" title="Obsidian Crown Scratch-Off" kind="Scratch" blurb={`Obsidian ticket, same prize marks. Min ${stakeLabel('obsidian-scratch')}.`} testId="play-obsidian-scratch" onClick={() => { setTable('obsidian-scratch'); play('obsidian-scratch'); }} />
-            </>
-          )}
-          <GameCard
-            slug="penny-scratch"
-            title={lane === 'penny' ? 'Penny Scratch-Off' : 'Instant Copper Scratch-Off'}
-            kind="Scratch"
-            blurb={`Scratch the foil. Min ${stakeLabel('penny-scratch')}.`}
-            testId="play-scratch"
-            onClick={() => { setTable('penny-scratch'); play('penny-scratch'); }}
-          />
-          {scratch && (
-            <ScratchTicket
-              face={SCRATCH_TICKETS[scratch.ticket].face}
-              cells={scratch.cells}
-              match={scratch.match}
-              payout={scratch.payout}
+      {lane === 'penny' && (
+        <div className="lounge-grid penny-lounge-grid" data-testid="penny-stations">
+          <div className="penny-hero" data-testid="penny-hero">
+            <p className="penny-arch">1¢ PENNY SLOTS · 1¢ PENNY PLINKO · 1¢ PENNY SCRATCH-OFFS</p>
+            <p className="penny-lead">Copper & Gold 1¢ Penny Lounge. Ten games, all starting at 0.01 SC or 1 HGC.</p>
+            <div className="penny-hero-stations">
+              <GameCard slug="penny-slots" title="1¢ Penny Slots" kind="Start here" testId="hero-penny-slots" onClick={() => play('penny-slots')} />
+              <GameCard slug="penny-plinko" title="1¢ Penny Plinko" kind="Start here" testId="hero-penny-plinko" onClick={() => play('penny-plinko', { variant: 'penny' })} />
+              <GameCard slug="penny-scratch" title="1¢ Penny Scratch-Offs" kind="Start here" testId="hero-penny-scratch" onClick={() => play('penny-scratch', { ticketId })} />
+            </div>
+          </div>
+          {PENNY_GAMES.map((game) => (
+            <GameCard
+              key={game.id}
+              slug={game.slug}
+              title={game.name}
+              kind="1¢ Penny"
+              blurb={game.blurb}
+              testId={game.testid}
+              onClick={() => play(game.id, game.id === 'penny-plinko' ? { variant: 'penny' } : game.id === 'penny-scratch' ? { ticketId } : game.id === 'penny-bingo' ? { cards } : game.id === 'penny-blackjack' ? { action: 'stand' } : {})}
             />
-          )}
-          {paths.map((path, index) => <PlinkoBoard key={`penny-${index}`} path={path} rows={8} dropKey={`penny-${path.join('')}`} />)}
+          ))}
+          {grid && <div className="scratch-grid" data-testid="penny-reels">{grid.map((cell, index) => <span key={`${cell}-${index}`}>{cell}</span>)}</div>}
         </div>
+      )}
+
+      {(lane === 'scratch' || lane === 'penny') && (
+        <div className="scratch-catalog" data-testid="scratch-catalog">
+          <b className="vault-section-title">{lane === 'penny' ? '1¢ Penny Scratch-Offs' : 'Luxury Scratch-Off Tickets'}</b>
+          {lane === 'scratch' && (
+            <div className="lounge-grid">
+              <GameCard slug="gold-scratch-off" title="Gold Vault Scratch-Off" kind="Scratch" blurb={`Foil ticket, image prizes. Min ${stakeLabel('gold-scratch')}.`} testId="play-gold-scratch" onClick={() => { setTicketId('classic-gold-scratch'); play('gold-scratch', { ticketId: 'classic-gold-scratch' }); }} />
+              <GameCard slug="gold-scratch-off" title="Obsidian Crown Scratch-Off" kind="Scratch" blurb={`Obsidian ticket. Min ${stakeLabel('obsidian-scratch')}.`} testId="play-obsidian-scratch" onClick={() => { setTicketId('obsidian-luxe'); play('obsidian-scratch', { ticketId: 'obsidian-luxe' }); }} />
+            </div>
+          )}
+          <div className="scratch-ticket-grid">
+            {tickets.map((ticket) => (
+              <GameCard
+                key={ticket.id}
+                slug={ticket.tier === 'penny' ? 'penny-scratch' : 'gold-scratch-off'}
+                title={ticket.name}
+                kind={`${ticket.tier} ticket`}
+                testId={`scratch-ticket-${ticket.id}`}
+                trim={ticket.accent}
+                glow={ticket.foil}
+                onClick={() => {
+                  setTicketId(ticket.id);
+                  play(lane === 'penny' ? 'penny-scratch' : 'scratch-ticket', { ticketId: ticket.id });
+                }}
+              />
+            ))}
+          </div>
+          {scratch && (
+            <ScratchTicket face={scratch.face} cells={scratch.cells} match={scratch.match} payout={scratch.payout} />
+          )}
+        </div>
+      )}
+
+      {lane === 'penny' && paths.length > 0 && (
+        <PlinkoBoard path={paths[0]?.path ?? []} paths={paths} rows={rows} risk={risk} board="penny" dropKey={`penny-${paths[0]?.path.join('')}`} />
       )}
 
       {lane === 'race' && (
@@ -182,8 +289,8 @@ export function LoungeHub({ lane }: { lane: 'plinko' | 'comedy' | 'bingo' | 'bla
       )}
 
       {lane !== 'comedy' && <p data-testid="lounge-result">{message}</p>}
-      {table && lane === 'scratch' && <p className="vault-note">Scratch the metallic foil or tap Reveal All.</p>}
-      <p style={{ fontSize: 12 }}>{BET_TIERS.penny.label} stays on the three penny games. Other floors keep their own minimums.</p>
+      {scratch && (lane === 'scratch' || lane === 'penny') && <p className="vault-note">Scratch the metallic foil or tap Reveal All.</p>}
+      <p style={{ fontSize: 12 }}>{BET_TIERS.penny.label} stays on the ten penny games. Other floors keep their own minimums.</p>
     </section>
   );
 }

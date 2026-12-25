@@ -246,9 +246,20 @@ export function Hud(props: Props) {
               style={{ border: `1px solid ${theme.gold}`, borderRadius: 999, padding: '3px 10px', background: `${theme.black}cc`, color: theme.goldBright, fontWeight: 600, fontSize: 12 }}
             >HOUSE CREDITS: {props.credits}</span>
             {props.onPennyLounge && (
-              <button type="button" data-testid="penny-jump" style={{ ...button, minHeight: 36, padding: '4px 10px', fontSize: 12, color: '#e0b089', borderColor: '#c4784a' }} onClick={props.onPennyLounge}>
-                1¢ Penny Lounge
-              </button>
+              <span className="penny-quick-jumps" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                <button type="button" data-testid="penny-jump" style={{ ...button, minHeight: 36, padding: '4px 10px', fontSize: 12, color: '#e0b089', borderColor: '#c4784a' }} onClick={props.onPennyLounge}>
+                  1¢ Penny Lounge
+                </button>
+                <button type="button" data-testid="penny-slots-jump" style={{ ...button, minHeight: 36, padding: '4px 8px', fontSize: 11, color: '#ffe0c2', borderColor: '#c4784a' }} onClick={props.onPennyLounge}>
+                  1¢ Penny Slots
+                </button>
+                <button type="button" data-testid="penny-plinko-jump" style={{ ...button, minHeight: 36, padding: '4px 8px', fontSize: 11, color: '#ffe0c2', borderColor: '#c4784a' }} onClick={props.onPennyLounge}>
+                  1¢ Penny Plinko
+                </button>
+                <button type="button" data-testid="penny-scratch-jump" style={{ ...button, minHeight: 36, padding: '4px 8px', fontSize: 11, color: '#ffe0c2', borderColor: '#c4784a' }} onClick={props.onPennyLounge}>
+                  1¢ Penny Scratch-Offs
+                </button>
+              </span>
             )}
             {props.vipLabel && <span data-testid="vip-badge" style={{ color: theme.goldBright, fontSize: 11 }}>{props.vipLabel}</span>}
             <button
@@ -452,8 +463,8 @@ export function Hud(props: Props) {
           style={{
             position: 'fixed',
             zIndex: 34,
-            left: 12,
-            bottom: landscape ? 168 : 250,
+            left: landscape ? 196 : 220,
+            bottom: landscape ? 48 : 56,
             maxWidth: '58vw',
             pointerEvents: 'auto',
             ...button,

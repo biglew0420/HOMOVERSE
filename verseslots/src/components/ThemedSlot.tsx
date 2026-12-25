@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { DEMO_STAKE } from '../lib/slotMath';
 import { drawThemed, nearMiss, resolveThemed, type ThemedMachine } from '../lib/themedSlots';
 import { ThemedGlyph } from './slot/ThemedSymbols';
+import { BetBadge } from './casino/BetBadge';
 
 export type SlotFx = 'full' | 'lite' | 'off';
 
@@ -175,6 +176,7 @@ export function ThemedSlot({ machine, credits, epoch, fx, onSpend, onPayout, onC
           ))}
         </div>
         <div data-testid="spin-result" role="status" style={{ minHeight: 40, textAlign: 'center', fontWeight: lastWin ? 700 : 400, color: lastWin ? p.trim : p.text }}>{result}</div>
+        <BetBadge stake={DEMO_STAKE} currency="HOUSE" min={1} max={1} disabled onChange={() => undefined} />
         <button type="button" className="ts-btn ts-spin" data-testid="spin-button" data-pressed={spinning || busy.current ? 'true' : 'false'} disabled={spinning || credits < DEMO_STAKE} onClick={spin}>
           {credits < DEMO_STAKE ? 'Out of house credits' : 'SPIN · 1 house credit'}
         </button>
